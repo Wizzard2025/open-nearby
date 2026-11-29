@@ -361,6 +361,49 @@ function adCardHTML() {
     <div class="pc-bottom"><span></span>${a ? `<a class="gobtn" href="${esc(a.href)}" target="_blank" rel="noopener sponsored">${esc(t('go'))}</a>` : `<button type="button" class="gobtn" data-ad-open>${esc(t('adCta'))}</button>`}</div></article>`;
 }
 // "Advertise here": a short request form; requests land in the ad_requests table, readable only by the site owner.
+// ---------- "Add to the home screen" explainer: shown once on a phone, never in the installed app ----------
+const A2HS = { prompt: null }, A2HS_INSTALL = '#a2hsInstall', A2HS_SEEN = 'a2hsSeen';
+function a2hsPlatform() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) { return 'ios'; }
+  return /Android/i.test(ua) ? 'android' : null;
+}
+const a2hsInstalled = () => window.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true;
+function a2hsFill(dlg, platform) {
+  const key = platform === 'ios' ? 'a2hsIos' : 'a2hsAnd';
+  $('#a2hsT').textContent = t('a2hsTitle');
+  $('#a2hsIntro').textContent = t('a2hsIntro');
+  $('#a2hsSteps').innerHTML = [1, 2, 3].map((n) => `<li>${esc(t(key + n))}</li>`).join('');
+  $('#a2hsOk').textContent = t('a2hsOk');
+  const install = $(A2HS_INSTALL);
+  install.textContent = t('a2hsInstall');
+  install.hidden = !A2HS.prompt;   // Chrome on Android can install in one tap
+  setAriaLabel(dlg.querySelector('.adx'), t('closeBtn'));
+}
+function initInstallHint() {
+  const dlg = $('#a2hsDlg'), platform = a2hsPlatform();
+  if (!dlg) { return; }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault(); A2HS.prompt = e;
+    if (dlg.open) { $(A2HS_INSTALL).hidden = false; }
+  });
+  const done = () => { store.set(A2HS_SEEN, '1'); if (dlg.open) { dlg.close(); } };
+  dlg.addEventListener('close', () => store.set(A2HS_SEEN, '1'));
+  dlg.addEventListener('click', (e) => {
+    if (e.target.closest('[data-a2hs-close]')) { done(); return; }
+    if (e.target.closest(A2HS_INSTALL) && A2HS.prompt) {
+      const p = A2HS.prompt; A2HS.prompt = null;
+      background(p.prompt().then(() => p.userChoice).then((c) => track('a2hs', 'install-' + c.outcome)));
+      done();
+    }
+  });
+  if (!platform || a2hsInstalled() || store.get(A2HS_SEEN)) { return; }
+  // After the map has had a moment to appear, so the first thing people see is the app itself.
+  setTimeout(() => {
+    if (dlg.open || document.querySelector('dialog[open]')) { return; }
+    a2hsFill(dlg, platform); dlg.showModal(); track('a2hs', 'shown-' + platform);
+  }, 2500);
+}
 function initAdForm() {
   const dlg = $('#adDlg'), f = $('#adForm'); if (!dlg || !f) return;
   const fill = () => {
@@ -667,6 +710,7 @@ function applyLang() {
   }
   document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
   $('#kicker').textContent = t('kicker');
+  if ($('#a2hsDlg')?.open) { a2hsFill($('#a2hsDlg'), a2hsPlatform()); }
   if ($('#accBtn')) $('#accBtn').title = ACC ? (ACC.username || ACC.email) : t('acc');
   ACCUI.html = ''; background(renderAccount());
   if (typeof applyTheme === 'function' && $('#themeBtn')?.textContent) applyTheme();
@@ -1982,6 +2026,7 @@ async function init() {
     setTimeout(() => document.querySelector(`.shop[data-id="${CSS.escape(S.selected)}"]`)?.scrollIntoView({ block: 'nearest' }), 320);
   });
   initAdForm();
+  initInstallHint();
   document.addEventListener('click', (e) => { if (e.target.closest('[data-ad-close]')) { try { sessionStorage.setItem('adClosed', '1'); } catch {} renderAdBanner(); setSheet(sheet().dataset.state); } });
   initShade();
   initLayers();

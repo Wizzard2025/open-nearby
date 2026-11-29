@@ -565,6 +565,7 @@ body.kbopen .addpanel .add-hint { display: none; }
 .addlg input:focus, .addlg textarea:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: transparent; }
 .addlg .ad-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .addlg .adx { position: absolute; top: 10px; inset-inline-end: 10px; }
+.a2hs ol { margin: 0 0 14px; padding-inline-start: 22px; display: grid; gap: 8px; line-height: 1.4; }
 .addlg .ad-out { margin: 8px 0 0; font-size: 0.9rem; }
 .addlg .ad-out:empty { display: none; }
 .addlg .ad-out.ok { color: var(--open); font-weight: 600; }

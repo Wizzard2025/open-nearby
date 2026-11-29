@@ -187,6 +187,16 @@ class LeumiBranches(unittest.TestCase):
     def test_hours_block(self):
         self.assertEqual(chains.leumi_hours(self.PAGE), "Su 08:30-13:30; Mo 08:30-13:00,16:00-18:00")
 
+    def test_branch_list(self):
+        rec = lambda code, name, street, lat, **kw: dict({"Bank_Code": 10, "Branch_Type": "רגיל", "Close_Date": "",
+            "Branch_Code": code, "Branch_Name": name, "Branch_Address": street, "X_Coordinate": lat, "Y_Coordinate": 34.8}, **kw)
+        rows = [rec(948, "הרצליה", "בן גוריון 2 ללא", 32.16), rec(904, "שער העיר", "יפו 206", 31.78),
+                rec(904, "שלוחת ביתר עילית", "בנין דוד 23", 31.70), rec(918, "מזרח ירושלים", "המלך ג'ורג' 22 בתוך סניף קינג ג'ורג'", 31.78),
+                rec(902, "המלך ג'ורג'", "המלך ג'ורג' 22", 31.78), rec(1, "x", "y", 32.0, Close_Date="01/01/2026"),
+                rec(2, "עסקים", "y", 32.1, Branch_Type="מיוחד"), rec(3, "x", "y", 32.2, Bank_Code=12)]
+        got = [(r["Branch_Code"], r["street"]) for r in chains._leumi_branches(rows)]
+        self.assertEqual(got, [(948, "בן גוריון 2"), (904, "יפו 206")])
+
     def test_page_without_hours(self):
         self.assertIsNone(chains.leumi_hours("<title>איתור סניפים</title>"))
 

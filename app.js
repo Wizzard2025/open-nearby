@@ -700,7 +700,7 @@ function kindLine(it, type, name) {
 // Where the hours come from: the chain's own site (reliable), a visitor (recent), or OpenStreetMap (can be old).
 function trustOf(it) {
   const src = it.tags['source:hours'];
-  if (it.fixed || src === 'user') return 'user';
+  if (it.fixed || it.staffHours || src === 'user') return 'user';
   if (src === 'estimate') return 'est';
   if (src?.startsWith('mall:')) { return 'mall'; }   // the shopping centre's general hours (tools/malls.py)
   return src ? 'chain' : 'osm';
@@ -766,6 +766,7 @@ function shopHTML(it, now) {
   if (st.oh && st.k !== 'open24' && trustOf(it) !== 'mall' && opensOnShabbat(it, st.oh, now)) { tags.push(`<span class="tag shab">${esc(t('shabbat'))} ✓</span>`); }
   if (it.user) tags.push(`<span class="tag user">${esc(t('userTag'))}</span>`);
   if (it.fixed) tags.push(`<span class="tag user">${esc(t('fixedTag'))}</span>`);
+  if (it.edited) { tags.push(`<span class="tag user">${esc(t('editedTag'))}</span>`); }
   if (HIDDEN.has(it.id)) { tags.push(`<span class="tag warn">${esc(t('hiddenTag'))}</span>`); }
   if (tg.cash_in === 'yes') tags.push(`<span class="tag">${esc(t('atmDeposit'))}</span>`);
   if (tg.fee === 'yes') tags.push(`<span class="tag warn">${esc(t('feeYes'))}</span>`);
@@ -797,6 +798,8 @@ function shopHTML(it, now) {
     ];
     const phone = tg.phone || tg['contact:phone'];
     if (phone) acts.push(`<a href="tel:${esc(phone.split(';')[0].replace(/\s/g, ''))}">${esc(t('call'))}</a>`);
+    const site = (tg.website || tg['contact:website'] || '').split(';')[0].trim();
+    if (WEB_URL.test(site)) { acts.push(`<a href="${esc(site)}" target="_blank" rel="noopener nofollow">${esc(t('site'))}</a>`); }
     more.push(`<div class="ci-row"><span>${esc(t('ciAsk'))}</span><button type="button" class="ci-btn ok" data-ci="${esc(it.id)}" data-v="open">${esc(t('ciOpen'))}</button><button type="button" class="ci-btn bad" data-ci="${esc(it.id)}" data-v="closed">${esc(t('ciClosed'))}</button></div>`);
     if (PARK.on) more.push(`<p class="parkline" data-park-for="${esc(it.id)}">${parkLineHTML(it.id)}</p>`);
     more.push(`<div class="actions">${acts.join('')}</div>`);
@@ -834,11 +837,7 @@ function refresh() {
   const inView = z >= 10 ? ALL.concat(USER_SHOPS).filter((s) => pad.contains([s.lat, s.lon]) && (ACC?.admin || !HIDDEN.has(s.id))) : [];
   if (z >= 13) { background(loadUserShops(b)); }
   for (const it of inView) {
-    const fx = FIX.get(it.id);
-    if (fx && it.tags.opening_hours !== fx.oh) {
-      if (!('origOh' in it)) { it.origOh = it.tags.opening_hours; }   // so staff can undo the fix
-      it.tags = { ...it.tags, opening_hours: fx.oh }; it.fixed = true;
-    }
+    applyCommunity(it);
     it.st = effectiveStatus(it, now); it.d = distM(ref.lat, ref.lon, it.lat, it.lon);
   }
   if (z >= 13) { background(loadCommunity(b)); }
@@ -1121,7 +1120,40 @@ function initAdd() {
 }
 
 // ---------- community data from the database: added shops, hours fixes, check-ins, parking reports ----------
-const CI = new Map(), FIX = new Map(), comTiles = new Map(), CT = 0.05;
+const CI = new Map(), FIX = new Map(), EDIT = new Map(), comTiles = new Map(), CT = 0.05;
+const KIND_KEYS = ['shop', 'amenity', 'craft', 'healthcare', 'cuisine', 'clothes'];
+// Staff edits and visitors' hours fixes laid over the shop's own data. it.base keeps that data, so removing an edit or a
+// fix shows it again. Hours: the newer of a staff edit and a visitor's fix wins.
+// The shop's own tags and category with a staff edit's name, kind, phone and website (hours are applied by the caller).
+function renameTags(tags, name) {
+  // Translated names describe the old name, so they go.
+  for (const k of Object.keys(tags)) { if (k.startsWith('name:') || k.startsWith('brand:')) { delete tags[k]; } }
+  tags.name = name;
+}
+function retypeTags(tags, cat) {
+  for (const k of KIND_KEYS) { delete tags[k]; }
+  Object.assign(tags, CAT_TAGS[cat]);
+}
+function editedTags(base, ed) {
+  const tags = { ...base.tags };
+  if (!ed) { return { tags, cat: base.cat }; }
+  if (ed.name) { renameTags(tags, ed.name); }
+  const cat = ed.cat || base.cat;
+  if (cat !== base.cat) { retypeTags(tags, cat); }
+  for (const k of ['phone', 'website']) { if (ed[k]) { tags[k] = ed[k]; delete tags['contact:' + k]; } }
+  return { tags, cat };
+}
+function applyCommunity(it) {
+  const fx = FIX.get(it.id), ed = EDIT.get(it.id);
+  if (!fx && !ed && !it.base) { return; }
+  it.base ??= { tags: it.tags, cat: it.cat };
+  const { tags, cat } = editedTags(it.base, ed);
+  const byFix = !!fx && !(ed?.opening_hours && ed.time >= fx.time);
+  const oh = byFix ? fx.oh : ed?.opening_hours;
+  if (oh) { tags.opening_hours = oh; }
+  it.tags = tags; it.cat = cat;
+  it.fixed = byFix; it.staffHours = !byFix && !!oh; it.edited = !!ed;
+}
 const toSec = (iso) => Date.parse(iso) / 1000;
 const CAT_TAGS = { food: { shop: 'convenience' }, shop: { shop: 'yes' }, eat: { amenity: 'fast_food' }, bakery: { shop: 'bakery' }, pharmacy: { amenity: 'pharmacy' }, fuel: { amenity: 'fuel' }, atm: { amenity: 'atm' } };
 function placeToShop(r) {
@@ -1160,7 +1192,8 @@ async function loadCommunity(bounds) {
     for (const r of d.checkins) ciPut(r.shop_id, r.status, toSec(r.created_at), 'c' + r.id);
     for (const r of d.parking) pkPut(r.parking_id, r.status, toSec(r.created_at), 'k' + r.id);
     for (const id of d.hidden) { HIDDEN.add(id); }
-    if (['places', 'fixes', 'checkins', 'parking', 'hidden'].some((k) => d[k].length)) { refreshSoon(); }
+    for (const r of d.edits) { EDIT.set(r.shop_id, { ...r, time: toSec(r.updated_at) }); }
+    if (['places', 'fixes', 'checkins', 'parking', 'hidden', 'edits'].some((k) => d[k].length)) { refreshSoon(); }
     return true;
   } catch { for (const [la, lo] of stale) comTiles.delete(la + ',' + lo); return false; }
 }
@@ -1735,33 +1768,71 @@ function initAccount() {
 
 // ---------- staff tools in the shop card and the parking popup (the database checks the role again) ----------
 const HIDDEN = new Set();
-const ADM = { armed: null, rename: null };
-const ADM_DANGER = new Set(['delete', 'hide', 'resetHours', 'clearCi']);
+const ADM = { armed: null, edit: null };
+const ADM_DANGER = new Set(['delete', 'hide', 'resetHours', 'clearCi', 'undoEdit']);
+const EDIT_CATS = ['food', 'shop', 'eat', 'bakery', 'pharmacy', 'fuel', 'atm'];
+// The staff edit form: the shop's current details, every field optional (an empty field keeps the shop's own data).
+function editFormHTML(it) {
+  const tg = it.tags, ed = EDIT.get(it.id) || {};
+  const field = (id, key, value, attrs) => `<label class="adm-field"><span>${esc(t(key))}</span><input id="${id}" value="${esc(value || '')}" ${attrs}></label>`;
+  const cats = EDIT_CATS.map((k) => `<option value="${k}"${k === it.cat ? ' selected' : ''}>${esc(I18N[S.lang].cats[k])}</option>`).join('');
+  return `<div class="adm-edit" data-adm-form="${esc(it.id)}">
+    ${field('admName', 'admEditName', ed.name || tg.name, 'maxlength="80" dir="auto"')}
+    <label class="adm-field"><span>${esc(t('addTypeL'))}</span><select id="admCat">${cats}</select></label>
+    ${field('admHours', 'admEditHours', ed.opening_hours || tg.opening_hours, `maxlength="200" dir="ltr" placeholder="${esc(t('fixPh'))}"`)}
+    ${field('admPhone', 'admEditPhone', ed.phone || tg.phone || tg['contact:phone'], 'maxlength="30" dir="ltr" inputmode="tel"')}
+    ${field('admSite', 'admEditSite', ed.website || tg.website || tg['contact:website'], 'maxlength="300" dir="ltr" inputmode="url" placeholder="https://"')}
+    <div class="fix-actions"><button type="button" class="adm-save" data-adm="saveEdit" data-adm-id="${esc(it.id)}">${esc(t('accSave'))}</button><button type="button" class="ghost" data-adm="edit" data-adm-id="${esc(it.id)}">${esc(t('addCancel'))}</button></div>
+  </div>`;
+}
 const isDbPlace = (it) => it.user && /^p[0-9a-f]{8}-/.test(it.id);
 function adminRowHTML(it) {
   const b = (act, key) => {
     const armed = ADM.armed === act + ':' + it.id;
     return `<button type="button" class="adm-btn${ADM_DANGER.has(act) ? ' danger' : ''}${armed ? ' armed' : ''}" data-adm="${act}" data-adm-id="${esc(it.id)}">${esc(t(armed ? 'admSure' : key))}</button>`;
   };
-  const bs = [];
-  if (isDbPlace(it)) { bs.push(b('rename', 'admRename'), b('delete', 'admDelete')); }
+  const bs = [b('edit', 'admEdit')];
+  if (EDIT.has(it.id)) { bs.push(b('undoEdit', 'admUndoEdit')); }
+  if (isDbPlace(it)) { bs.push(b('delete', 'admDelete')); }
   else if (HIDDEN.has(it.id)) { bs.push(b('unhide', 'admUnhide')); }
   else { bs.push(b('hide', 'admHide')); }
   if (it.fixed) { bs.push(b('resetHours', 'admResetHours')); }
   if (CI.get(it.id)?.length) { bs.push(b('clearCi', 'admClearCi')); }
-  const rename = ADM.rename === it.id
-    ? `<div class="adm-rename"><input id="admName" maxlength="80" dir="auto" value="${esc(it.tags.name || '')}" aria-label="${esc(t('admRename'))}"><button type="button" class="adm-save" data-adm="save" data-adm-id="${esc(it.id)}">${esc(t('accSave'))}</button></div>` : '';
-  return `<div class="adm-row"><span class="adm-label">${esc(t('admTitle'))}</span>${bs.join('')}${rename}</div>`;
+  return `<div class="adm-row"><span class="adm-label">${esc(t('admTitle'))}</span>${bs.join('')}${ADM.edit === it.id ? editFormHTML(it) : ''}</div>`;
+}
+const WEB_URL = /^https?:\/\/[^\s<>"']+$/i, PHONE = /^[0-9+*#() -]{3,30}$/;
+const EDIT_FIELDS = ['name', 'cat', 'opening_hours', 'phone', 'website'];
+// The edit form as a shop_edits row, or null when a field cannot be saved. Only what differs from the shop's own data
+// is kept; an empty field means "keep the shop's own".
+function editRow(it) {
+  const val = (id) => ($(id)?.value || '').trim();
+  const own = it.base?.tags || it.tags;
+  const pick = (v, mine) => (v && v !== (mine || '') ? v : null);
+  const hours = val('#admHours'), site = val('#admSite'), phone = val('#admPhone');
+  const oh = hours ? normalizeUserHours(hours) : null;
+  const bad = [hours && !oh, site && !WEB_URL.test(site), phone && !PHONE.test(phone)];
+  if (bad.some(Boolean)) { return null; }
+  return { shop_id: it.id, lat: it.lat, lon: it.lon, name: pick(val('#admName').slice(0, 80), own.name),
+    cat: pick(val('#admCat'), it.base?.cat || it.cat), opening_hours: pick(oh, own.opening_hours),
+    phone: pick(phone, own.phone || own['contact:phone']), website: pick(site, own.website || own['contact:website']) };
 }
 // What each staff button does; true when something changed.
 const ADMIN_ACTS = {
-  save: async (it) => {
-    const name = ($('#admName')?.value || '').trim();
-    if (!name) { return false; }
-    await DB.admin.renamePlace(it.id.slice(1), name);
-    it.tags = { ...it.tags, name }; ADM.rename = null;
+  saveEdit: async (it) => {
+    const row = editRow(it);
+    if (!row) { notify(t('admBadEdit'), 'err'); return false; }
+    if (EDIT_FIELDS.some((k) => row[k])) {
+      await DB.admin.editShop(row);
+      EDIT.set(it.id, { ...row, time: Date.now() / 1000 });
+    } else {
+      // Everything back to the shop's own data: the edit is no longer needed.
+      if (EDIT.has(it.id)) { await DB.admin.clearEdit(it.id); }
+      EDIT.delete(it.id);
+    }
+    ADM.edit = null; applyCommunity(it);
     return true;
   },
+  undoEdit: async (it) => { await DB.admin.clearEdit(it.id); EDIT.delete(it.id); ADM.edit = null; applyCommunity(it); return true; },
   delete: async (it) => {
     await DB.admin.deletePlace(it.id.slice(1));
     USER_SHOPS = USER_SHOPS.filter((x) => x.id !== it.id); S.selected = null;
@@ -1771,13 +1842,7 @@ const ADMIN_ACTS = {
   unhide: async (it) => { await DB.admin.unhideShop(it.id); HIDDEN.delete(it.id); return true; },
   resetHours: async (it) => {
     await DB.admin.clearFixes(it.id);
-    FIX.delete(it.id);
-    if ('origOh' in it) {
-      it.tags = { ...it.tags, opening_hours: it.origOh };
-      if (it.origOh === undefined) { delete it.tags.opening_hours; }
-      delete it.origOh;
-    }
-    it.fixed = false;
+    FIX.delete(it.id); applyCommunity(it);
     return true;
   },
   clearCi: async (it) => { await DB.admin.clearCheckins(it.id); CI.delete(it.id); return true; },
@@ -1785,7 +1850,7 @@ const ADMIN_ACTS = {
 async function adminAction(act, id) {
   const it = S.view.find((x) => x.id === id);
   if (!it || !ACC?.admin) { return; }
-  if (act === 'rename') { ADM.rename = ADM.rename === id ? null : id; refresh(); setTimeout(() => $('#admName')?.focus(), 30); return; }
+  if (act === 'edit') { ADM.edit = ADM.edit === id ? null : id; refresh(); setTimeout(() => $('#admName')?.focus(), 30); return; }
   // Removing things takes two taps: the first one turns the button into "Sure? Tap again" for 4 seconds.
   const key = act + ':' + id;
   if (ADM_DANGER.has(act) && ADM.armed !== key) {
@@ -1977,7 +2042,7 @@ async function init() {
     if (e.target.closest('a')) return;
     const adm = e.target.closest('[data-adm]');
     if (adm) { background(adminAction(adm.dataset.adm, adm.dataset.admId)); return; }
-    if (e.target.closest('.adm-rename')) { return; }
+    if (e.target.closest('.adm-edit')) { return; }
     const fo = e.target.closest('[data-fix-open]');
     if (fo) {
       if (!needMember()) { return; }

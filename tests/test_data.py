@@ -197,6 +197,33 @@ class LeumiBranches(unittest.TestCase):
         got = [(r["Branch_Code"], r["street"]) for r in chains._leumi_branches(rows)]
         self.assertEqual(got, [(948, "בן גוריון 2"), (904, "יפו 206")])
 
+    def test_failed_page_keeps_the_last_good_record(self):
+        import json, tempfile
+        rows = [{"Bank_Code": 10, "Branch_Type": "רגיל", "Close_Date": "", "Branch_Code": c, "Branch_Name": "x",
+                 "Branch_Address": "y", "X_Coordinate": lat, "Y_Coordinate": 34.8} for c, lat in ((948, 32.1), (904, 31.7), (777, 31.5))]
+        cached = {"chain": "leumi", "id": "904", "lat": 31.7, "lon": 34.8, "opening_hours": "Su 08:30-13:30", "tags": {}}
+        tmp = tempfile.TemporaryDirectory()
+        old = (chains.DATA, chains.get, chains.registries.records, chains.time.sleep)
+        try:
+            chains.DATA = pathlib.Path(tmp.name)
+            (chains.DATA / "chains").mkdir()
+            (chains.DATA / "chains" / "leumi.json").write_text(json.dumps({"branches": [cached]}), encoding="utf-8")
+            chains.registries.records = lambda rid: rows
+            chains.time.sleep = lambda s: None
+
+            def get(url, *a, **k):
+                if "904_0" in url or "777_0" in url:
+                    raise OSError("timeout")
+                return self.PAGE
+            chains.get = get
+            got = {b["id"]: b for b in chains.leumi()}
+        finally:
+            chains.DATA, chains.get, chains.registries.records, chains.time.sleep = old
+            tmp.cleanup()
+        self.assertEqual(sorted(got), ["904", "948"])
+        self.assertEqual(got["904"], cached)
+        self.assertEqual(got["948"]["opening_hours"], "Su 08:30-13:30; Mo 08:30-13:00,16:00-18:00")
+
     def test_page_without_hours(self):
         self.assertIsNone(chains.leumi_hours("<title>איתור סניפים</title>"))
 

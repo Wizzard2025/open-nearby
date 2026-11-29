@@ -1187,14 +1187,17 @@ function editedTags(base, ed) {
   for (const k of ['phone', 'website']) { if (ed[k]) { tags[k] = ed[k]; delete tags['contact:' + k]; } }
   return { tags, cat };
 }
+// Whether a visitor's hours fix applies: there is one, and no staff hours set at the same time or later.
+const fixWins = (fx, ed) => !!fx && !(ed?.opening_hours && (ed.hoursTime ?? ed.time) >= fx.time);
 function applyCommunity(it) {
   const fx = FIX.get(it.id), ed = EDIT.get(it.id);
   if (!fx && !ed && !it.base) { return; }
   it.base ??= { tags: it.tags, cat: it.cat };
   const { tags, cat } = editedTags(it.base, ed);
-  const byFix = !!fx && !(ed?.opening_hours && ed.time >= fx.time);
+  const byFix = fixWins(fx, ed);
   const oh = byFix ? fx.oh : ed?.opening_hours;
   if (oh) { tags.opening_hours = oh; }
+  if (tags.opening_hours !== it.tags.opening_hours) { shabCache.delete(it.id); }   // the Shabbat tag follows the hours
   it.tags = tags; it.cat = cat;
   it.fixed = byFix; it.staffHours = !byFix && !!oh; it.edited = !!ed;
 }
@@ -1217,6 +1220,10 @@ function ciAgo(time) {
   const n = Math.round((Date.now() / 1000 - time) / 60);
   return n < 2 ? t('ciNow') : t('ciAgo', { n });
 }
+// A staff edit as kept here: time = last change (to spot an edit undone elsewhere), hoursTime = when its hours last
+// changed (compared with a visitor's fix; changing only the phone does not make old hours newer).
+const editEntry = (row, times) => ({ ...row, time: times?.updated_at ? toSec(times.updated_at) : Date.now() / 1000,
+  hoursTime: times?.hours_at ? toSec(times.hours_at) : null });
 // A staff edit in the area just read that the read no longer returns was undone elsewhere: drop it. Edits saved here
 // after the read started are kept (the read may predate them). True when something was dropped.
 function dropUndoneEdits([s, w, n, e], rows, asked) {
@@ -1249,7 +1256,7 @@ async function loadCommunity(bounds) {
     for (const r of d.checkins) ciPut(r.shop_id, r.status, toSec(r.created_at), 'c' + r.id);
     for (const r of d.parking) pkPut(r.parking_id, r.status, toSec(r.created_at), 'k' + r.id);
     for (const id of d.hidden) { HIDDEN.add(id); }
-    for (const r of d.edits) { EDIT.set(r.shop_id, { ...r, time: toSec(r.updated_at) }); }
+    for (const r of d.edits) { EDIT.set(r.shop_id, editEntry(r, r)); }
     const undone = dropUndoneEdits(box, d.edits, asked);
     if (undone || ['places', 'fixes', 'checkins', 'parking', 'hidden', 'edits'].some((k) => d[k].length)) { refreshSoon(); }
     return true;
@@ -1884,8 +1891,7 @@ const ADMIN_ACTS = {
     const row = editRow(it);
     if (!row) { notify(t('admBadEdit'), 'err'); return false; }
     if (EDIT_FIELDS.some((k) => row[k])) {
-      await DB.admin.editShop(row);
-      EDIT.set(it.id, { ...row, time: Date.now() / 1000 });
+      EDIT.set(it.id, editEntry(row, await DB.admin.editShop(row)));
     } else {
       // Everything back to the shop's own data: the edit is no longer needed.
       if (EDIT.has(it.id)) { await DB.admin.clearEdit(it.id); }

@@ -536,14 +536,18 @@ def leumi():
     """Leumi's branch pages (leumi.co.il/he/BranchDetails/<code>_0; robots.txt allows them) give the hours; the Bank of
     Israel's open list of bank branches gives the codes, positions and closing dates. Only regular walk-in branches:
     business, VIP and "digital" branches are left out."""
+    cache = DATA / "chains" / "leumi.json"
+    last = {b["id"]: b for b in json.loads(cache.read_text(encoding="utf-8"))["branches"]} if cache.exists() else {}
     out = []
     for r in _leumi_branches(registries.records(BOI_BRANCHES)):
         name, street, lat, lon = r["name"], r["street"], r["lat"], r["lon"]
         code = int(r["Branch_Code"])
         try:
             page = get(f"{LEUMI}{code}_0")
-        except Exception as e:  # one missing page must not drop the others
-            print(f"leumi: branch {code}: {e!r}", file=sys.stderr)
+        except Exception as e:  # a page that failed to load keeps its last good record; it is not a closed branch
+            print(f"leumi: branch {code}: {e!r}; {'last good record kept' if str(code) in last else 'no earlier record'}", file=sys.stderr)
+            if str(code) in last:
+                out.append(last[str(code)])
             continue
         finally:
             time.sleep(0.5)

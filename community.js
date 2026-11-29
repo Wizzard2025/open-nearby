@@ -101,9 +101,11 @@ window.DB = (() => {
     hideShop: async (shopId, lat, lon) => { await staff(); check(await sb.from('hidden_shops').upsert({ shop_id: shopId, lat, lon }, { onConflict: 'shop_id', ignoreDuplicates: true })); },
     unhideShop: async (shopId) => { await staff(); check(await sb.from('hidden_shops').delete().eq('shop_id', shopId)); },
     // Any shop, also the built-in ones: one row of changed details per shop. Every field is sent, so an empty one clears it.
+    // Returns the server's times (updated_at, and hours_at when the hours last changed).
     editShop: async ({ shop_id, lat, lon, name, cat, opening_hours, phone, website }) => {
       await staff();
-      check(await sb.from('shop_edits').upsert({ shop_id, lat, lon, name, cat, opening_hours, phone, website }, { onConflict: 'shop_id' }));
+      return check(await sb.from('shop_edits').upsert({ shop_id, lat, lon, name, cat, opening_hours, phone, website }, { onConflict: 'shop_id' })
+        .select('updated_at, hours_at').single());
     },
     clearEdit: async (shopId) => { await staff(); check(await sb.from('shop_edits').delete().eq('shop_id', shopId)); },
     clearFixes: async (shopId) => { await staff(); check(await sb.from('hours_fixes').delete().eq('shop_id', shopId)); },

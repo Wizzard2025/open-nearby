@@ -1224,14 +1224,18 @@ function ciAgo(time) {
 // changed (compared with a visitor's fix; changing only the phone does not make old hours newer).
 const editEntry = (row, times) => ({ ...row, time: times?.updated_at ? toSec(times.updated_at) : Date.now() / 1000,
   hoursTime: times?.hours_at ? toSec(times.hours_at) : null });
-// A staff edit in the area just read that the read no longer returns was undone elsewhere: drop it. Edits saved here
-// after the read started are kept (the read may predate them). True when something was dropped.
-function dropUndoneEdits([s, w, n, e], rows, asked) {
+// The area read returns at most this many staff edits (community_area); a full page may leave some out.
+const EDITS_PAGE = 1000;
+// A staff edit in the area just read that the read no longer returns was undone elsewhere: drop it. Only edits that are
+// still the same objects as when the read started (`before`) can go, so one saved here meanwhile stays; no clocks are
+// compared. A full page proves nothing about what it left out, so nothing is dropped then. True when something was.
+function dropUndoneEdits([s, w, n, e], rows, before) {
+  if (rows.length >= EDITS_PAGE) { return false; }
   const got = new Set(rows.map((r) => r.shop_id));
   let dropped = false;
-  for (const [id, ed] of EDIT) {
+  for (const [id, ed] of before) {
     const inside = ed.lat >= s && ed.lat <= n && ed.lon >= w && ed.lon <= e;
-    if (inside && !got.has(id) && ed.time < asked) { EDIT.delete(id); dropped = true; }
+    if (inside && !got.has(id) && EDIT.get(id) === ed) { EDIT.delete(id); dropped = true; }
   }
   return dropped;
 }
@@ -1249,15 +1253,15 @@ async function loadCommunity(bounds) {
   const las = stale.map((k) => k[0]), los = stale.map((k) => k[1]);
   try {
     const box = [Math.min(...las) * CT, Math.min(...los) * CT, (Math.max(...las) + 1) * CT, (Math.max(...los) + 1) * CT];
-    const asked = Date.now() / 1000;
+    const before = new Map(EDIT);
     const d = await DB.area(box);
     for (const r of d.places) { const s = placeToShop(r); if (!USER_SHOPS.some((x) => x.id === s.id)) USER_SHOPS.push(s); }
     for (const r of d.fixes) { const cur = FIX.get(r.shop_id); if (!cur || toSec(r.created_at) > cur.time) FIX.set(r.shop_id, { oh: r.opening_hours, time: toSec(r.created_at) }); }
     for (const r of d.checkins) ciPut(r.shop_id, r.status, toSec(r.created_at), 'c' + r.id);
     for (const r of d.parking) pkPut(r.parking_id, r.status, toSec(r.created_at), 'k' + r.id);
     for (const id of d.hidden) { HIDDEN.add(id); }
+    const undone = dropUndoneEdits(box, d.edits, before);
     for (const r of d.edits) { EDIT.set(r.shop_id, editEntry(r, r)); }
-    const undone = dropUndoneEdits(box, d.edits, asked);
     if (undone || ['places', 'fixes', 'checkins', 'parking', 'hidden', 'edits'].some((k) => d[k].length)) { refreshSoon(); }
     return true;
   } catch { for (const [la, lo] of stale) comTiles.delete(la + ',' + lo); return false; }

@@ -1217,6 +1217,17 @@ function ciAgo(time) {
   const n = Math.round((Date.now() / 1000 - time) / 60);
   return n < 2 ? t('ciNow') : t('ciAgo', { n });
 }
+// A staff edit in the area just read that the read no longer returns was undone elsewhere: drop it. Edits saved here
+// after the read started are kept (the read may predate them). True when something was dropped.
+function dropUndoneEdits([s, w, n, e], rows, asked) {
+  const got = new Set(rows.map((r) => r.shop_id));
+  let dropped = false;
+  for (const [id, ed] of EDIT) {
+    const inside = ed.lat >= s && ed.lat <= n && ed.lon >= w && ed.lon <= e;
+    if (inside && !got.has(id) && ed.time < asked) { EDIT.delete(id); dropped = true; }
+  }
+  return dropped;
+}
 // Loads community data for the visible area, ~5 km tiles, each re-read at most every 2 minutes.
 async function loadCommunity(bounds) {
   if (!window.DB) return false;
@@ -1230,14 +1241,17 @@ async function loadCommunity(bounds) {
   for (const [la, lo] of stale) comTiles.set(la + ',' + lo, Date.now());
   const las = stale.map((k) => k[0]), los = stale.map((k) => k[1]);
   try {
-    const d = await DB.area([Math.min(...las) * CT, Math.min(...los) * CT, (Math.max(...las) + 1) * CT, (Math.max(...los) + 1) * CT]);
+    const box = [Math.min(...las) * CT, Math.min(...los) * CT, (Math.max(...las) + 1) * CT, (Math.max(...los) + 1) * CT];
+    const asked = Date.now() / 1000;
+    const d = await DB.area(box);
     for (const r of d.places) { const s = placeToShop(r); if (!USER_SHOPS.some((x) => x.id === s.id)) USER_SHOPS.push(s); }
     for (const r of d.fixes) { const cur = FIX.get(r.shop_id); if (!cur || toSec(r.created_at) > cur.time) FIX.set(r.shop_id, { oh: r.opening_hours, time: toSec(r.created_at) }); }
     for (const r of d.checkins) ciPut(r.shop_id, r.status, toSec(r.created_at), 'c' + r.id);
     for (const r of d.parking) pkPut(r.parking_id, r.status, toSec(r.created_at), 'k' + r.id);
     for (const id of d.hidden) { HIDDEN.add(id); }
     for (const r of d.edits) { EDIT.set(r.shop_id, { ...r, time: toSec(r.updated_at) }); }
-    if (['places', 'fixes', 'checkins', 'parking', 'hidden', 'edits'].some((k) => d[k].length)) { refreshSoon(); }
+    const undone = dropUndoneEdits(box, d.edits, asked);
+    if (undone || ['places', 'fixes', 'checkins', 'parking', 'hidden', 'edits'].some((k) => d[k].length)) { refreshSoon(); }
     return true;
   } catch { for (const [la, lo] of stale) comTiles.delete(la + ',' + lo); return false; }
 }
@@ -1817,7 +1831,9 @@ const ADM_DANGER = new Set(['delete', 'hide', 'resetHours', 'clearCi', 'undoEdit
 const EDIT_CATS = ['food', 'shop', 'eat', 'bakery', 'pharmacy', 'fuel', 'atm'];
 // The staff edit form: the shop's current details, every field optional (an empty field keeps the shop's own data).
 function editFormHTML(it) {
-  const tg = it.tags, ed = EDIT.get(it.id) || {};
+  // The staff edit, else the shop's own data: a visitor's hours fix is not prefilled, so saving another field does not
+  // turn it into a staff edit.
+  const tg = it.base?.tags || it.tags, ed = EDIT.get(it.id) || {};
   const field = (id, key, value, attrs) => `<label class="adm-field"><span>${esc(t(key))}</span><input id="${id}" value="${esc(value || '')}" ${attrs}></label>`;
   const cats = EDIT_CATS.map((k) => `<option value="${k}"${k === it.cat ? ' selected' : ''}>${esc(I18N[S.lang].cats[k])}</option>`).join('');
   return `<div class="adm-edit" data-adm-form="${esc(it.id)}">
@@ -1852,13 +1868,15 @@ function editRow(it) {
   const val = (id) => ($(id)?.value || '').trim();
   const own = it.base?.tags || it.tags;
   const pick = (v, mine) => (v && v !== (mine || '') ? v : null);
-  const hours = val('#admHours'), site = val('#admSite'), phone = val('#admPhone');
+  // Unchanged values are dropped first, so only what will be stored is checked (a shop's own phone may be a list).
+  const hours = pick(val('#admHours'), own.opening_hours);
+  const site = pick(val('#admSite'), own.website || own['contact:website']);
+  const phone = pick(val('#admPhone'), own.phone || own['contact:phone']);
   const oh = hours ? normalizeUserHours(hours) : null;
   const bad = [hours && !oh, site && !WEB_URL.test(site), phone && !PHONE.test(phone)];
   if (bad.some(Boolean)) { return null; }
   return { shop_id: it.id, lat: it.lat, lon: it.lon, name: pick(val('#admName').slice(0, 80), own.name),
-    cat: pick(val('#admCat'), it.base?.cat || it.cat), opening_hours: pick(oh, own.opening_hours),
-    phone: pick(phone, own.phone || own['contact:phone']), website: pick(site, own.website || own['contact:website']) };
+    cat: pick(val('#admCat'), it.base?.cat || it.cat), opening_hours: pick(oh, own.opening_hours), phone, website: site };
 }
 // What each staff button does; true when something changed.
 const ADMIN_ACTS = {

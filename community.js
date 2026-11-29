@@ -97,10 +97,17 @@ window.DB = (() => {
   async function staff() { const a = await account(); if (!a?.admin) { throw fail('need_account'); } }
   const changed = (rows) => { if (!rows?.length) { throw fail('need_account'); } return rows; };
   const admin = {
-    renamePlace: async (id, name) => { await staff(); return changed(check(await sb.from('places').update({ name }).eq('id', id).select('id'))); },
     deletePlace: async (id) => { await staff(); return changed(check(await sb.from('places').delete().eq('id', id).select('id'))); },
     hideShop: async (shopId, lat, lon) => { await staff(); check(await sb.from('hidden_shops').upsert({ shop_id: shopId, lat, lon }, { onConflict: 'shop_id', ignoreDuplicates: true })); },
     unhideShop: async (shopId) => { await staff(); check(await sb.from('hidden_shops').delete().eq('shop_id', shopId)); },
+    // Any shop, also the built-in ones: one row of changed details per shop. Every field is sent, so an empty one clears it.
+    // Returns the server's times (updated_at, and hours_at when the hours last changed).
+    editShop: async ({ shop_id, lat, lon, name, cat, opening_hours, phone, website }) => {
+      await staff();
+      return check(await sb.from('shop_edits').upsert({ shop_id, lat, lon, name, cat, opening_hours, phone, website }, { onConflict: 'shop_id' })
+        .select('updated_at, hours_at').single());
+    },
+    clearEdit: async (shopId) => { await staff(); check(await sb.from('shop_edits').delete().eq('shop_id', shopId)); },
     clearFixes: async (shopId) => { await staff(); check(await sb.from('hours_fixes').delete().eq('shop_id', shopId)); },
     clearCheckins: async (shopId) => { await staff(); check(await sb.from('checkins').delete().eq('shop_id', shopId)); },
     clearParking: async (parkingId) => { await staff(); check(await sb.from('parking_reports').delete().eq('parking_id', parkingId)); },
@@ -112,7 +119,8 @@ window.DB = (() => {
   // One database call (function community_area) returns all kinds of data.
   async function area([s, w, n, e]) {
     const data = check(await sb.rpc('community_area', { s, w, n, e }));
-    return { places: data.places || [], fixes: data.fixes || [], checkins: data.checkins || [], parking: data.parking || [], hidden: data.hidden || [] };
+    return { places: data.places || [], fixes: data.fixes || [], checkins: data.checkins || [], parking: data.parking || [],
+      hidden: data.hidden || [], edits: data.edits || [] };
   }
 
   return {

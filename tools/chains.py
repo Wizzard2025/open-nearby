@@ -8,6 +8,8 @@ merge_into() then attaches hours to matching OpenStreetMap points, or adds missi
 import html, http.cookiejar, json, math, pathlib, re, sys, time, urllib.parse, urllib.request
 from datetime import date
 
+import registries
+
 UA = {"User-Agent": "Mozilla/5.0 (open-nearby data updater)"}
 DATA = pathlib.Path(__file__).resolve().parent.parent / "data"
 
@@ -482,6 +484,83 @@ def goodpharm():
     return out
 
 
+LEUMI = "https://www.leumi.co.il/he/BranchDetails/"
+BOI_BRANCHES = "2202bada-4baf-45f5-aa61-8c5bad9646d3"  # data.gov.il "סניפי בנקים פיזיים" (Bank of Israel)
+
+
+def leumi_hours(page):
+    """The "שעות פעילות" block of a Leumi branch page -> OSM opening_hours: per day a label ("יום ב':") followed by
+    one or two ranges ("08:30 - 13:00") or "סגור". Temporary notices elsewhere on the page are ignored."""
+    start = page.find('class="open_hours_title"')
+    if start < 0:
+        return None
+    end = page.find("<h3", start + 30)  # the next heading ends the block
+    block = page[start:end if end > 0 else len(page)]
+    rules = {}
+    for chunk in block.split('class="hour_label">')[1:]:
+        label, _, rest = chunk.partition("</span>")
+        m = re.match(r"\s*יום\s+([אבגדהוש])", html.unescape(label))
+        if not m:
+            continue
+        spans = []
+        for text in re.findall(r'class="hours">([^<]*)</span>', rest):
+            r = RANGE.search(text)
+            if r:
+                to = hhmm(r.group(3), r.group(4))
+                spans.append((hhmm(r.group(1), r.group(2)), "24:00" if to == "00:00" else to))
+        rules[LETTER[m.group(1)]] = spans
+    return compose(rules) if any(rules.values()) else None
+
+
+def _leumi_branches(records):
+    """Open regular Leumi branches of the Bank of Israel list, one per code and per position. A satellite ("שלוחת …")
+    shares its parent's code but not its page; "בתוך סניף …" works inside another branch."""
+    seen = set()
+    for r in records:
+        if r.get("Bank_Code") != 10 or r.get("Branch_Type") != "רגיל" or (r.get("Close_Date") or "").strip():
+            continue
+        name, street = (r.get("Branch_Name") or "").strip(), (r.get("Branch_Address") or "").strip()
+        lat, lon = registries.num(r.get("X_Coordinate")), registries.num(r.get("Y_Coordinate"))
+        if name.startswith("שלוחת") or "בתוך סניף" in street or not registries.in_israel(lat, lon):
+            continue
+        spot = (round(lat, 4), round(lon, 4))
+        if r["Branch_Code"] in seen or spot in seen:
+            continue
+        seen.update({r["Branch_Code"], spot})
+        if street.endswith(" ללא"):  # "ללא" = no PO box, not part of the street
+            street = street[:-4].rstrip()
+        yield dict(r, name=name, street=street, lat=lat, lon=lon)
+
+
+def leumi():
+    """Leumi's branch pages (leumi.co.il/he/BranchDetails/<code>_0; robots.txt allows them) give the hours; the Bank of
+    Israel's open list of bank branches gives the codes, positions and closing dates. Only regular walk-in branches:
+    business, VIP and "digital" branches are left out."""
+    cache = DATA / "chains" / "leumi.json"
+    last = {b["id"]: b for b in json.loads(cache.read_text(encoding="utf-8"))["branches"]} if cache.exists() else {}
+    out = []
+    for r in _leumi_branches(registries.records(BOI_BRANCHES)):
+        name, street, lat, lon = r["name"], r["street"], r["lat"], r["lon"]
+        code = int(r["Branch_Code"])
+        try:
+            page = get(f"{LEUMI}{code}_0")
+        except Exception as e:  # a page that failed to load keeps its last good record; it is not a closed branch
+            print(f"leumi: branch {code}: {e!r}; {'last good record kept' if str(code) in last else 'no earlier record'}", file=sys.stderr)
+            if str(code) in last:
+                out.append(last[str(code)])
+            continue
+        finally:
+            time.sleep(0.5)
+        if 'id="BranchDetails"' not in page:
+            continue  # the site sends a branch it no longer has to the branch search: closed or merged
+        out.append({"chain": "leumi", "id": str(code), "lat": lat, "lon": lon, "opening_hours": leumi_hours(page),
+                    "tags": {"name": f"בנק לאומי {name}".strip(), "name:en": "Bank Leumi", "name:ru": "Банк Леуми",
+                             "brand": "Bank Leumi", "operator": "בנק לאומי", "amenity": "bank",
+                             "addr:street": street, "addr:city": (r.get("City") or "").strip(),
+                             "phone": (r.get("Telephone") or "").strip(), "website": f"{LEUMI}{code}_0"}})
+    return out
+
+
 def manual():
     """Hand-verified shops from data/manual.json (independent makolets etc. missing from every other source)."""
     path = DATA / "manual.json"
@@ -535,6 +614,8 @@ ALIASES = {
     "victory": ["ויקטורי", "victory"],
     "osherad": ["אושר עד", "osher ad", "osher-ad"],
     "goodpharm": ["גוד פארם", "גוד-פארם", "good pharm", "good-pharm", "goodpharm"],
+    # Not a bare "לאומי"/"leumi": it is inside "הבינלאומי" / "Beinleumi", another bank.
+    "leumi": ["בנק לאומי", "bank leumi", "leumi bank"],
     "manual": [],
 }
 
@@ -561,6 +642,26 @@ def dist(a_lat, a_lon, b_lat, b_lon):
     return 6371000 * math.hypot(x, y)
 
 
+def _may_match(key, branch, shop):
+    """Whether a map point can be this chain branch. A bank branch is only a bank: an ATM of the same bank carries the
+    name too."""
+    if key != "manual" and not matches(key, shop[3]):
+        return False
+    return branch["tags"].get("amenity") != "bank" or shop[3].get("amenity") == "bank"
+
+
+def _nearest(grid, branch, radius, ok):
+    """The closest map point within radius metres that ok() accepts, from the 1/100-degree grid around the branch."""
+    best, bd = None, radius
+    gy, gx = round(branch["lat"] * 100), round(branch["lon"] * 100)
+    near = (s for dy in (-1, 0, 1) for dx in (-1, 0, 1) for s in grid.get((gy + dy, gx + dx), []))
+    for s in filter(ok, near):
+        d = dist(branch["lat"], branch["lon"], s[1], s[2])
+        if d < bd:
+            best, bd = s, d
+    return best
+
+
 def merge_into(shops, branches):
     """shops: [[id, lat, lon, tags]] from OSM. Mutates and returns stats."""
     grid = {}
@@ -570,16 +671,7 @@ def merge_into(shops, branches):
     for b in branches:
         key = b["chain"] + (":Be" if b.get("net") == "Be" else "")
         radius = 300 if b["chain"] == "delek" else 40 if b["chain"] == "manual" else 200
-        best, bd = None, radius
-        gy, gx = round(b["lat"] * 100), round(b["lon"] * 100)
-        for dy in (-1, 0, 1):
-            for dx in (-1, 0, 1):
-                for s in grid.get((gy + dy, gx + dx), []):
-                    if s[0] in used or (key != "manual" and not matches(key, s[3])):
-                        continue
-                    d = dist(b["lat"], b["lon"], s[1], s[2])
-                    if d < bd:
-                        best, bd = s, d
+        best = _nearest(grid, b, radius, lambda s, key=key, b=b: s[0] not in used and _may_match(key, b, s))
         st = stats.setdefault(b["chain"], {"branches": 0, "matched": 0, "added": 0, "with_hours": 0})
         st["branches"] += 1
         if b["opening_hours"]:
@@ -609,7 +701,7 @@ def merge_into(shops, branches):
 
 # Delek is off by default: its station list is only served through the site's internal AJAX call guarded by a
 # per-page token. Enable it (--with-delek) only after Delek agrees to the data being reused.
-FETCHERS = {"shufersal": shufersal, "superpharm": superpharm, "ramilevy": ramilevy, "victory": victory, "osherad": osherad, "goodpharm": goodpharm,
+FETCHERS = {"shufersal": shufersal, "superpharm": superpharm, "ramilevy": ramilevy, "victory": victory, "osherad": osherad, "goodpharm": goodpharm, "leumi": leumi,
             "manual": manual}
 if "--with-delek" in sys.argv:
     FETCHERS["delek"] = delek

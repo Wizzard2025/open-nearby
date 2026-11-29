@@ -176,5 +176,69 @@ class AtmHours(unittest.TestCase):
         self.assertEqual((shops[0][3]["opening_hours"], shops[0][3]["source:hours"]), ("24/7", "estimate"))
 
 
+class LeumiBranches(unittest.TestCase):
+    PAGE = ('<div id="BranchDetails"><h3 class="open_hours_title"> שעות פעילות </h3>'
+            '<span class="hour_label">יום א\':</span></div><div><span class="hours">08:30 - 13:30</span></div>'
+            '<span class="hour_label">יום ב\':</span></div><div><span class="hours">08:30 - 13:00</span>'
+            '<span class="hours">16:00 - 18:00</span></div>'
+            '<span class="hour_label">יום ו\':</span></div><div><span class="hours">סגור</span></div>'
+            '<h3>פעולות שימושיות</h3><span class="hours">07:00 - 23:00</span>')
+
+    def test_hours_block(self):
+        self.assertEqual(chains.leumi_hours(self.PAGE), "Su 08:30-13:30; Mo 08:30-13:00,16:00-18:00")
+
+    def test_branch_list(self):
+        rec = lambda code, name, street, lat, **kw: dict({"Bank_Code": 10, "Branch_Type": "רגיל", "Close_Date": "",
+            "Branch_Code": code, "Branch_Name": name, "Branch_Address": street, "X_Coordinate": lat, "Y_Coordinate": 34.8}, **kw)
+        rows = [rec(948, "הרצליה", "בן גוריון 2 ללא", 32.16), rec(904, "שער העיר", "יפו 206", 31.78),
+                rec(904, "שלוחת ביתר עילית", "בנין דוד 23", 31.70), rec(918, "מזרח ירושלים", "המלך ג'ורג' 22 בתוך סניף קינג ג'ורג'", 31.78),
+                rec(902, "המלך ג'ורג'", "המלך ג'ורג' 22", 31.78), rec(1, "x", "y", 32.0, Close_Date="01/01/2026"),
+                rec(2, "עסקים", "y", 32.1, Branch_Type="מיוחד"), rec(3, "x", "y", 32.2, Bank_Code=12)]
+        got = [(r["Branch_Code"], r["street"]) for r in chains._leumi_branches(rows)]
+        self.assertEqual(got, [(948, "בן גוריון 2"), (904, "יפו 206")])
+
+    def test_failed_page_keeps_the_last_good_record(self):
+        import json, tempfile
+        rows = [{"Bank_Code": 10, "Branch_Type": "רגיל", "Close_Date": "", "Branch_Code": c, "Branch_Name": "x",
+                 "Branch_Address": "y", "X_Coordinate": lat, "Y_Coordinate": 34.8} for c, lat in ((948, 32.1), (904, 31.7), (777, 31.5))]
+        cached = {"chain": "leumi", "id": "904", "lat": 31.7, "lon": 34.8, "opening_hours": "Su 08:30-13:30", "tags": {}}
+        tmp = tempfile.TemporaryDirectory()
+        old = (chains.DATA, chains.get, chains.registries.records, chains.time.sleep)
+        try:
+            chains.DATA = pathlib.Path(tmp.name)
+            (chains.DATA / "chains").mkdir()
+            (chains.DATA / "chains" / "leumi.json").write_text(json.dumps({"branches": [cached]}), encoding="utf-8")
+            chains.registries.records = lambda rid: rows
+            chains.time.sleep = lambda s: None
+
+            def get(url, *a, **k):
+                if "904_0" in url or "777_0" in url:
+                    raise OSError("timeout")
+                return self.PAGE
+            chains.get = get
+            got = {b["id"]: b for b in chains.leumi()}
+        finally:
+            chains.DATA, chains.get, chains.registries.records, chains.time.sleep = old
+            tmp.cleanup()
+        self.assertEqual(sorted(got), ["904", "948"])
+        self.assertEqual(got["904"], cached)
+        self.assertEqual(got["948"]["opening_hours"], "Su 08:30-13:30; Mo 08:30-13:00,16:00-18:00")
+
+    def test_page_without_hours(self):
+        self.assertIsNone(chains.leumi_hours("<title>איתור סניפים</title>"))
+
+    def test_only_this_bank_and_only_banks(self):
+        self.assertFalse(chains.matches("leumi", {"name": "הבנק הבינלאומי", "amenity": "bank"}))
+        self.assertTrue(chains.matches("leumi", {"name": "בנק לאומי", "amenity": "bank"}))
+        branch = {"chain": "leumi", "id": "948", "lat": 32.1, "lon": 34.8, "opening_hours": "Su 08:30-13:30",
+                  "tags": {"name": "בנק לאומי הרצליה", "amenity": "bank"}}
+        shops = [["n1", 32.1, 34.8, {"name": "בנק לאומי", "amenity": "atm"}],
+                 ["n2", 32.1003, 34.8, {"name": "בנק לאומי", "amenity": "bank"}]]
+        chains.merge_into(shops, [branch])
+        self.assertNotIn("opening_hours", shops[0][3])
+        self.assertEqual(shops[1][3]["opening_hours"], "Su 08:30-13:30")
+        self.assertEqual(len(shops), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -385,8 +385,9 @@ button, select, input { font: inherit; color: inherit; }
 .adm-btn { min-height: 36px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; padding: 4px 12px; font-weight: 600; font-size: 0.84rem; cursor: pointer; }
 .adm-btn.danger { border-color: var(--closed); color: var(--closed); }
 .adm-btn.armed { background: var(--closed); color: #fff; }
-.adm-rename { display: flex; gap: 6px; width: 100%; }
-.adm-rename input { flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); }
+.adm-edit { display: grid; gap: 8px; width: 100%; padding-top: 4px; }
+.adm-field { display: grid; gap: 3px; font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.adm-field input, .adm-field select { width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; }
 .adm-save { min-height: 40px; border: 0; border-radius: 10px; padding: 0 14px; background: var(--brand); color: var(--brand-ink); font-weight: 700; }
 
 /* what the place is and whose */
@@ -564,6 +565,7 @@ body.kbopen .addpanel .add-hint { display: none; }
 .addlg input:focus, .addlg textarea:focus { outline: 2px solid var(--brand); outline-offset: 0; border-color: transparent; }
 .addlg .ad-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
 .addlg .adx { position: absolute; top: 10px; inset-inline-end: 10px; }
+.a2hs ol { margin: 0 0 14px; padding-inline-start: 22px; display: grid; gap: 8px; line-height: 1.4; }
 .addlg .ad-out { margin: 8px 0 0; font-size: 0.9rem; }
 .addlg .ad-out:empty { display: none; }
 .addlg .ad-out.ok { color: var(--open); font-weight: 600; }

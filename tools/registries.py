@@ -157,7 +157,8 @@ def merge_into(shops):
                     if k in ("amenity", "name"):
                         continue
                     if k == "opening_hours":
-                        if not best[3].get("opening_hours"):
+                        # An ATM's hours ("24/7" on the outside wall) are not the hours of the bank branch it matched.
+                        if not best[3].get("opening_hours") and best[3].get("amenity") == it["tags"].get("amenity"):
                             best[3]["opening_hours"], best[3]["source:hours"] = v, it["tags"].get("source:hours", "estimate")
                     elif k != "source:hours" and not best[3].get(k):
                         best[3][k] = v

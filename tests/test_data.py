@@ -176,5 +176,32 @@ class AtmHours(unittest.TestCase):
         self.assertEqual((shops[0][3]["opening_hours"], shops[0][3]["source:hours"]), ("24/7", "estimate"))
 
 
+class LeumiBranches(unittest.TestCase):
+    PAGE = ('<div id="BranchDetails"><h3 class="open_hours_title"> שעות פעילות </h3>'
+            '<span class="hour_label">יום א\':</span></div><div><span class="hours">08:30 - 13:30</span></div>'
+            '<span class="hour_label">יום ב\':</span></div><div><span class="hours">08:30 - 13:00</span>'
+            '<span class="hours">16:00 - 18:00</span></div>'
+            '<span class="hour_label">יום ו\':</span></div><div><span class="hours">סגור</span></div>'
+            '<h3>פעולות שימושיות</h3><span class="hours">07:00 - 23:00</span>')
+
+    def test_hours_block(self):
+        self.assertEqual(chains.leumi_hours(self.PAGE), "Su 08:30-13:30; Mo 08:30-13:00,16:00-18:00")
+
+    def test_page_without_hours(self):
+        self.assertIsNone(chains.leumi_hours("<title>איתור סניפים</title>"))
+
+    def test_only_this_bank_and_only_banks(self):
+        self.assertFalse(chains.matches("leumi", {"name": "הבנק הבינלאומי", "amenity": "bank"}))
+        self.assertTrue(chains.matches("leumi", {"name": "בנק לאומי", "amenity": "bank"}))
+        branch = {"chain": "leumi", "id": "948", "lat": 32.1, "lon": 34.8, "opening_hours": "Su 08:30-13:30",
+                  "tags": {"name": "בנק לאומי הרצליה", "amenity": "bank"}}
+        shops = [["n1", 32.1, 34.8, {"name": "בנק לאומי", "amenity": "atm"}],
+                 ["n2", 32.1003, 34.8, {"name": "בנק לאומי", "amenity": "bank"}]]
+        chains.merge_into(shops, [branch])
+        self.assertNotIn("opening_hours", shops[0][3])
+        self.assertEqual(shops[1][3]["opening_hours"], "Su 08:30-13:30")
+        self.assertEqual(len(shops), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

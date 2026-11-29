@@ -150,5 +150,31 @@ class GeocodeNetworkFailure(unittest.TestCase):
             tmp.cleanup()
 
 
+class AtmHours(unittest.TestCase):
+    def merge(self, shops, record):
+        import registries
+        old = registries.FETCHERS, registries.fetch
+        registries.FETCHERS = {"boi_atms": (None, ("atm", "bank"), 40)}
+        registries.fetch = lambda name: [record]
+        try:
+            registries.merge_into(shops)
+        finally:
+            registries.FETCHERS, registries.fetch = old
+
+    ATM = {"id": "boi20-1", "lat": 32.1, "lon": 34.8, "src": "boi@2026-11-20",
+           "tags": {"amenity": "atm", "opening_hours": "24/7", "source:hours": "estimate", "operator": "דיסקונט"}}
+
+    def test_wall_atm_hours_do_not_go_to_the_bank_branch(self):
+        shops = [["n1", 32.1, 34.8, {"amenity": "bank", "name": "בנק דיסקונט"}]]
+        self.merge(shops, self.ATM)
+        self.assertNotIn("opening_hours", shops[0][3])
+        self.assertIn("boi@2026-11-20", shops[0][3]["src"])
+
+    def test_wall_atm_hours_go_to_the_same_atm(self):
+        shops = [["n2", 32.1, 34.8, {"amenity": "atm"}]]
+        self.merge(shops, self.ATM)
+        self.assertEqual((shops[0][3]["opening_hours"], shops[0][3]["source:hours"]), ("24/7", "estimate"))
+
+
 if __name__ == "__main__":
     unittest.main()

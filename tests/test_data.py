@@ -224,6 +224,19 @@ class LeumiBranches(unittest.TestCase):
         self.assertEqual(got["904"], cached)
         self.assertEqual(got["948"]["opening_hours"], "Su 08:30-13:30; Mo 08:30-13:00,16:00-18:00")
 
+    def test_registry_position_far_from_the_address(self):
+        old = chains.geocode
+        try:
+            chains.geocode = lambda street, city: [31.315704, 34.622868]
+            # Ofakim: right latitude, longitude 15 km off -> the address wins
+            self.assertEqual(chains._checked_position(31.31547, 34.78528, "יהדות דרום אפריקה 14", "אופקים"), (31.315704, 34.622868))
+            # about 2 km inside a town -> the registry stays (a street of the same name may be elsewhere)
+            self.assertEqual(chains._checked_position(31.3157, 34.6440, "x 1", "אופקים"), (31.3157, 34.6440))
+            chains.geocode = lambda street, city: None
+            self.assertEqual(chains._checked_position(31.0, 34.8, "x 1", "y"), (31.0, 34.8))
+        finally:
+            chains.geocode = old
+
     def test_page_without_hours(self):
         self.assertIsNone(chains.leumi_hours("<title>איתור סניפים</title>"))
 

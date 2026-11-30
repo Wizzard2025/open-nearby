@@ -1165,6 +1165,10 @@ function initAdd() {
 
 // ---------- community data from the database: added shops, hours fixes, check-ins, parking reports ----------
 const CI = new Map(), FIX = new Map(), EDIT = new Map(), comTiles = new Map(), CT = 0.05;
+// When this browser last saved or undid a staff edit, per shop (performance.now(), this tab's own clock): an area read
+// that started before that must not bring the older state back.
+const EDIT_LOCAL = new Map();
+const markLocalEdit = (id) => EDIT_LOCAL.set(id, performance.now());
 const KIND_KEYS = ['shop', 'amenity', 'craft', 'healthcare', 'cuisine', 'clothes'];
 // Staff edits and visitors' hours fixes laid over the shop's own data. it.base keeps that data, so removing an edit or a
 // fix shows it again. Hours: the newer of a staff edit and a visitor's fix wins.
@@ -1253,7 +1257,7 @@ async function loadCommunity(bounds) {
   const las = stale.map((k) => k[0]), los = stale.map((k) => k[1]);
   try {
     const box = [Math.min(...las) * CT, Math.min(...los) * CT, (Math.max(...las) + 1) * CT, (Math.max(...los) + 1) * CT];
-    const before = new Map(EDIT);
+    const before = new Map(EDIT), started = performance.now();
     const d = await DB.area(box);
     for (const r of d.places) { const s = placeToShop(r); if (!USER_SHOPS.some((x) => x.id === s.id)) USER_SHOPS.push(s); }
     for (const r of d.fixes) { const cur = FIX.get(r.shop_id); if (!cur || toSec(r.created_at) > cur.time) FIX.set(r.shop_id, { oh: r.opening_hours, time: toSec(r.created_at) }); }
@@ -1261,7 +1265,9 @@ async function loadCommunity(bounds) {
     for (const r of d.parking) pkPut(r.parking_id, r.status, toSec(r.created_at), 'k' + r.id);
     for (const id of d.hidden) { HIDDEN.add(id); }
     const undone = dropUndoneEdits(box, d.edits, before);
-    for (const r of d.edits) { EDIT.set(r.shop_id, editEntry(r, r)); }
+    // A row for a shop saved or undone here after this read started is older than what this tab has: skip it.
+    const fresh = (id) => (EDIT_LOCAL.get(id) ?? -Infinity) <= started;
+    for (const r of d.edits) { if (fresh(r.shop_id)) { EDIT.set(r.shop_id, editEntry(r, r)); } }
     if (undone || ['places', 'fixes', 'checkins', 'parking', 'hidden', 'edits'].some((k) => d[k].length)) { refreshSoon(); }
     return true;
   } catch { for (const [la, lo] of stale) comTiles.delete(la + ',' + lo); return false; }
@@ -1895,16 +1901,20 @@ const ADMIN_ACTS = {
     const row = editRow(it);
     if (!row) { notify(t('admBadEdit'), 'err'); return false; }
     if (EDIT_FIELDS.some((k) => row[k])) {
-      EDIT.set(it.id, editEntry(row, await DB.admin.editShop(row)));
+      EDIT.set(it.id, editEntry(row, await DB.admin.editShop(row))); markLocalEdit(it.id);
     } else {
       // Everything back to the shop's own data: the edit is no longer needed.
       if (EDIT.has(it.id)) { await DB.admin.clearEdit(it.id); }
-      EDIT.delete(it.id);
+      EDIT.delete(it.id); markLocalEdit(it.id);
     }
     ADM.edit = null; applyCommunity(it);
     return true;
   },
-  undoEdit: async (it) => { await DB.admin.clearEdit(it.id); EDIT.delete(it.id); ADM.edit = null; applyCommunity(it); return true; },
+  undoEdit: async (it) => {
+    await DB.admin.clearEdit(it.id); EDIT.delete(it.id); markLocalEdit(it.id);
+    ADM.edit = null; applyCommunity(it);
+    return true;
+  },
   delete: async (it) => {
     await DB.admin.deletePlace(it.id.slice(1));
     USER_SHOPS = USER_SHOPS.filter((x) => x.id !== it.id); S.selected = null;

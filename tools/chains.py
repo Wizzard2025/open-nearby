@@ -512,6 +512,16 @@ def leumi_hours(page):
     return compose(rules) if any(rules.values()) else None
 
 
+def _checked_position(lat, lon, street, city):
+    """The registry's position, unless the address geocodes more than 5 km away: then the address wins (the Bank of
+    Israel list puts Leumi Ofakim 15 km east of the town, with the right latitude and a wrong longitude). A smaller gap
+    stays with the registry: inside a town the geocoder may find a street of the same name elsewhere."""
+    ll = geocode(street, city) if street and city else None
+    if ll and dist(lat, lon, ll[0], ll[1]) > 5000:
+        return ll[0], ll[1]
+    return lat, lon
+
+
 def _leumi_branches(records):
     """Open regular Leumi branches of the Bank of Israel list, one per code and per position. A satellite ("שלוחת …")
     shares its parent's code but not its page; "בתוך סניף …" works inside another branch."""
@@ -540,7 +550,8 @@ def leumi():
     last = {b["id"]: b for b in json.loads(cache.read_text(encoding="utf-8"))["branches"]} if cache.exists() else {}
     out = []
     for r in _leumi_branches(registries.records(BOI_BRANCHES)):
-        name, street, lat, lon = r["name"], r["street"], r["lat"], r["lon"]
+        name, street = r["name"], r["street"]
+        lat, lon = _checked_position(r["lat"], r["lon"], street, (r.get("City") or "").strip())
         code = int(r["Branch_Code"])
         try:
             page = get(f"{LEUMI}{code}_0")

@@ -811,6 +811,9 @@ function shopHTML(it, now) {
   if (it.user) tags.push(`<span class="tag user">${esc(t('userTag'))}</span>`);
   if (it.fixed) tags.push(`<span class="tag user">${esc(t('fixedTag'))}</span>`);
   if (it.edited) { tags.push(`<span class="tag user">${esc(t('editedTag'))}</span>`); }
+  const kosher = kosherOf(tg), veg = vegOf(tg);
+  if (kosher) { tags.push(`<span class="tag${kosher === 'no' ? ' warn' : ' diet'}">${esc(t('kosher_' + kosher))}</span>`); }
+  if (veg && veg !== 'no') { tags.push(`<span class="tag diet">${esc(t('veg_' + veg))}</span>`); }
   if (HIDDEN.has(it.id)) { tags.push(`<span class="tag warn">${esc(t('hiddenTag'))}</span>`); }
   if (tg.cash_in === 'yes') tags.push(`<span class="tag">${esc(t('atmDeposit'))}</span>`);
   if (tg.fee === 'yes') tags.push(`<span class="tag warn">${esc(t('feeYes'))}</span>`);
@@ -822,8 +825,6 @@ function shopHTML(it, now) {
   if (sy) tags.push(`<span class="tag warn">${esc(t('oldTag', { y: sy }))}</span>`);
   const own = ownerOf(tg);
   if (own && own.priv) tags.push(`<span class="tag warn">${esc(t('privAtm'))}</span>`);
-  const kosher = tg['diet:kosher'] || tg.kosher;
-  if (kosher && kosher !== 'no') tags.push(`<span class="tag">${esc(t('kosher'))}</span>`);
   if (tg.takeaway === 'yes' || tg.takeaway === 'only') tags.push(`<span class="tag">${esc(t('takeaway'))}</span>`);
   if (tg.delivery === 'yes') tags.push(`<span class="tag">${esc(t('delivery'))}</span>`);
   const ci = ciLatest(it.id);
@@ -835,6 +836,7 @@ function shopHTML(it, now) {
     if (tg.opening_hours) { more.push(`<p class="raw">${esc(tg.opening_hours)}</p><p class="src src-${trustOf(it)}">${esc(t(SRC_TEXT[trustOf(it)]))}</p>`); }
     more.push(sourcesLine(it));
     more.push(fixFormHTML(it));
+    if (it.cat === 'eat') { more.push(dietFormHTML(it)); }
     const acts = [
       `<button type="button" class="walk" data-walk="${esc(it.id)}">🚶 ${esc(t('walkBtn'))}</button>`,
       `<a href="https://www.google.com/maps/dir/?api=1&destination=${it.lat},${it.lon}" target="_blank" rel="noopener">${esc(t('route'))}</a>`,
@@ -896,7 +898,7 @@ function refresh() {
   $('#cats').innerHTML = Object.entries(I18N[S.lang].cats).map(([k, v]) =>
     `<button type="button" class="chip" data-cat="${k}" aria-pressed="${k === S.cat}"><span class="ico c-${k}">${svg(k)}</span>${esc(v)} <span class="n">${counts[k]}</span></button>`).join('');
 
-  const inCat = inView.filter((it) => S.cat === 'all' || it.cat === S.cat).sort((a, b) => a.d - b.d);
+  const inCat = dietFilter(inView.filter((it) => S.cat === 'all' || it.cat === S.cat)).sort((a, b) => a.d - b.d);
   const openL = inCat.filter((it) => isOpen(it.st.k));
   const unkL = inCat.filter((it) => it.st.k === 'unknown');
   const closedL = inCat.filter((it) => it.st.k === 'closed');
@@ -1170,6 +1172,57 @@ const CI = new Map(), FIX = new Map(), EDIT = new Map(), comTiles = new Map(), C
 const EDIT_LOCAL = new Map();
 const markLocalEdit = (id) => EDIT_LOCAL.set(id, performance.now());
 const KIND_KEYS = ['shop', 'amenity', 'craft', 'healthcare', 'cuisine', 'clothes'];
+// ---------- kashrut and vegetarian (places to eat) ----------
+// A second chip row, only under "Eat": all / kosher / vegetarian / vegan (vegan places count as vegetarian too). Places without a mark are left out by a filter, so the
+// row says how many of the places here have one.
+const DIET_TEST = { kosher: isKosherIt, veg: isVegIt, vegan: isVeganIt };
+function isKosherIt(it) { return isKosher(it); }
+function isVegIt(it) { return isVeg(it); }
+function isVeganIt(it) { return vegOf(it.tags) === 'vegan'; }
+function dietFilter(list) {
+  const row = $('#diets'), note = $('#dietNote');
+  if (S.cat !== 'eat') { if (row) { row.hidden = true; note.hidden = true; } return list; }
+  const test = DIET_TEST[S.diet];
+  const kept = test ? list.filter(test) : list;
+  if (row) {
+    const n = (k) => list.filter(DIET_TEST[k]).length;
+    const chip = (k, label) => `<button type="button" class="chip mini" data-diet="${k}" aria-pressed="${(S.diet || 'all') === k}">${esc(label)}${k === 'all' ? '' : ` <span class="n">${n(k)}</span>`}</button>`;
+    row.innerHTML = chip('all', t('dietAll')) + chip('kosher', t('dietKosher')) + chip('veg', t('dietVeg')) + chip('vegan', t('dietVegan'));
+    row.hidden = false;
+    note.textContent = test ? t('dietNote', { n: kept.length, m: list.length }) : '';
+    note.hidden = !test;
+  }
+  return kept;
+}
+// kosher: 'yes' | 'meat' | 'dairy' | 'pareve' | 'no' | null; veg: 'vegetarian' | 'vegan' | 'no' | null (unknown).
+const KOSHER_SET = ['yes', 'meat', 'dairy', 'no'], VEG_SET = ['vegetarian', 'vegan', 'no'];
+const YES = (v) => v === 'yes' || v === 'only';
+function kosherOf(tg) {
+  const k = tg['diet:kosher'] || tg.kosher;
+  if (YES(k)) { return 'yes'; }
+  return ['meat', 'dairy', 'pareve', 'no'].includes(k) ? k : null;
+}
+function vegOf(tg) {
+  if (tg['diet:vegetarian'] === 'no') { return 'no'; }
+  const cuisine = String(tg.cuisine || '');
+  if (YES(tg['diet:vegan']) || /\bvegan\b/.test(cuisine)) { return 'vegan'; }
+  return YES(tg['diet:vegetarian']) || /\bvegetarian\b/.test(cuisine) ? 'vegetarian' : null;
+}
+const isKosher = (it) => !!kosherOf(it.tags) && kosherOf(it.tags) !== 'no';
+const isVeg = (it) => ['vegetarian', 'vegan'].includes(vegOf(it.tags));
+function setDiet(tags, kosher, veg) {
+  if (kosher) { tags['diet:kosher'] = kosher; }
+  if (veg) { tags['diet:vegetarian'] = veg === 'no' ? 'no' : 'yes'; tags['diet:vegan'] = veg === 'vegan' ? 'yes' : 'no'; }
+}
+// Members' marks: the latest of each kind per shop.
+const DIET = new Map();
+function dietPut(r) {
+  const cur = DIET.get(r.shop_id) || {}, time = toSec(r.created_at);
+  for (const k of ['kosher', 'veg']) {
+    if (r[k] && !(cur[k]?.time > time)) { cur[k] = { v: r[k], time }; }
+  }
+  DIET.set(r.shop_id, cur);
+}
 // Staff edits and visitors' hours fixes laid over the shop's own data. it.base keeps that data, so removing an edit or a
 // fix shows it again. Hours: the newer of a staff edit and a visitor's fix wins.
 // The shop's own tags and category with a staff edit's name, kind, phone and website (hours are applied by the caller).
@@ -1189,15 +1242,18 @@ function editedTags(base, ed) {
   const cat = ed.cat || base.cat;
   if (cat !== base.cat) { retypeTags(tags, cat); }
   for (const k of ['phone', 'website']) { if (ed[k]) { tags[k] = ed[k]; delete tags['contact:' + k]; } }
+  setDiet(tags, ed.kosher, ed.veg);
   return { tags, cat };
 }
 // Whether a visitor's hours fix applies: there is one, and no staff hours set at the same time or later.
 const fixWins = (fx, ed) => !!fx && !(ed?.opening_hours && (ed.hoursTime ?? ed.time) >= fx.time);
 function applyCommunity(it) {
-  const fx = FIX.get(it.id), ed = EDIT.get(it.id);
-  if (!fx && !ed && !it.base) { return; }
+  const fx = FIX.get(it.id), ed = EDIT.get(it.id), dm = DIET.get(it.id);
+  if (!fx && !ed && !dm && !it.base) { return; }
   it.base ??= { tags: it.tags, cat: it.cat };
-  const { tags, cat } = editedTags(it.base, ed);
+  const marked = dm ? { ...it.base, tags: { ...it.base.tags } } : it.base;
+  if (dm) { setDiet(marked.tags, dm.kosher?.v, dm.veg?.v); }
+  const { tags, cat } = editedTags(marked, ed);
   const byFix = fixWins(fx, ed);
   const oh = byFix ? fx.oh : ed?.opening_hours;
   if (oh) { tags.opening_hours = oh; }
@@ -1264,11 +1320,12 @@ async function loadCommunity(bounds) {
     for (const r of d.checkins) ciPut(r.shop_id, r.status, toSec(r.created_at), 'c' + r.id);
     for (const r of d.parking) pkPut(r.parking_id, r.status, toSec(r.created_at), 'k' + r.id);
     for (const id of d.hidden) { HIDDEN.add(id); }
+    for (const r of d.diets) { dietPut(r); }
     const undone = dropUndoneEdits(box, d.edits, before);
     // A row for a shop saved or undone here after this read started is older than what this tab has: skip it.
     const fresh = (id) => (EDIT_LOCAL.get(id) ?? -Infinity) <= started;
     for (const r of d.edits) { if (fresh(r.shop_id)) { EDIT.set(r.shop_id, editEntry(r, r)); } }
-    if (undone || ['places', 'fixes', 'checkins', 'parking', 'hidden', 'edits'].some((k) => d[k].length)) { refreshSoon(); }
+    if (undone || ['places', 'fixes', 'checkins', 'parking', 'hidden', 'edits', 'diets'].some((k) => d[k].length)) { refreshSoon(); }
     return true;
   } catch { for (const [la, lo] of stale) comTiles.delete(la + ',' + lo); return false; }
 }
@@ -1311,6 +1368,29 @@ async function submitFix(id, value) {
     S.fixOpen = null;
     refresh();
   } catch (err) { notify(errText(err), 'err'); }
+}
+// ---------- "Kosher? Vegetarian?" mark from the card (members) ----------
+const dietSelect = (id, label, values, prefix, chosen = '') => `<label class="adm-field"><span>${esc(t(label))}</span><select id="${id}">` +
+  `<option value="">${esc(t('dietUnknown'))}</option>` +
+  values.map((v) => `<option value="${v}"${v === chosen ? ' selected' : ''}>${esc(t(prefix + v))}</option>`).join('') + '</select></label>';
+function dietFormHTML(it) {
+  if (S.dietOpen !== it.id) { return `<button type="button" class="fix-open" data-diet-open="${esc(it.id)}">✎ ${esc(t('dietOpen'))}</button>`; }
+  return `<div class="fix-form" data-diet-for="${esc(it.id)}"><p>${esc(t('dietTitle'))}</p>
+    ${dietSelect('dietKosherIn', 'dietKosherL', KOSHER_SET, 'kosher_')}${dietSelect('dietVegIn', 'dietVegL', VEG_SET, 'veg_')}
+    <div class="fix-actions"><button type="button" class="walk" data-diet-send>${esc(t('fixSend'))}</button><button type="button" class="ghost" data-diet-cancel>${esc(t('addCancel'))}</button></div>
+  </div>`;
+}
+async function submitDiet(id) {
+  const it = S.view.find((x) => x.id === id);
+  const kosher = $('#dietKosherIn')?.value || null, veg = $('#dietVegIn')?.value || null;
+  if (!it || (!kosher && !veg)) { notify(t('dietNone'), 'err'); return; }
+  try {
+    const r = await DB.dietReport({ shop_id: id, lat: it.lat, lon: it.lon, kosher, veg });
+    dietPut({ shop_id: id, kosher, veg, created_at: r?.created_at || new Date().toISOString() });
+    track('diet-mark', kosher || veg);
+    notify(t('dietThanks'));
+    S.dietOpen = null; applyCommunity(it); refresh();
+  } catch (err) { notify(errText(err), ['too_soon', 'rate_limited'].includes(err.code) ? 'info' : 'err'); }
 }
 function fixFormHTML(it) {
   if (S.fixOpen !== it.id) return `<button type="button" class="fix-open" data-fix-open="${esc(it.id)}">✎ ${esc(t('fixOpen'))}</button>`;
@@ -1859,6 +1939,7 @@ function editFormHTML(it) {
     ${field('admHours', 'admEditHours', ed.opening_hours || tg.opening_hours, `maxlength="200" dir="ltr" placeholder="${esc(t('fixPh'))}"`)}
     ${field('admPhone', 'admEditPhone', ed.phone || tg.phone || tg['contact:phone'], 'maxlength="30" dir="ltr" inputmode="tel"')}
     ${field('admSite', 'admEditSite', ed.website || tg.website || tg['contact:website'], 'maxlength="300" dir="ltr" inputmode="url" placeholder="https://"')}
+    ${dietSelect('admKosher', 'dietKosherL', KOSHER_SET, 'kosher_', ed.kosher)}${dietSelect('admVeg', 'dietVegL', VEG_SET, 'veg_', ed.veg)}
     <div class="fix-actions"><button type="button" class="adm-save" data-adm="saveEdit" data-adm-id="${esc(it.id)}">${esc(t('accSave'))}</button><button type="button" class="ghost" data-adm="edit" data-adm-id="${esc(it.id)}">${esc(t('addCancel'))}</button></div>
   </div>`;
 }
@@ -1878,7 +1959,7 @@ function adminRowHTML(it) {
   return `<div class="adm-row"><span class="adm-label">${esc(t('admTitle'))}</span>${bs.join('')}${ADM.edit === it.id ? editFormHTML(it) : ''}</div>`;
 }
 const WEB_URL = /^https?:\/\/[^\s<>"']+$/i, PHONE = /^[0-9+*#() -]{3,30}$/;
-const EDIT_FIELDS = ['name', 'cat', 'opening_hours', 'phone', 'website'];
+const EDIT_FIELDS = ['name', 'cat', 'opening_hours', 'phone', 'website', 'kosher', 'veg'];
 // The edit form as a shop_edits row, or null when a field cannot be saved. Only what differs from the shop's own data
 // is kept; an empty field means "keep the shop's own".
 function editRow(it) {
@@ -1893,7 +1974,8 @@ function editRow(it) {
   const bad = [hours && !oh, site && !WEB_URL.test(site), phone && !PHONE.test(phone)];
   if (bad.some(Boolean)) { return null; }
   return { shop_id: it.id, lat: it.lat, lon: it.lon, name: pick(val('#admName').slice(0, 80), own.name),
-    cat: pick(val('#admCat'), it.base?.cat || it.cat), opening_hours: pick(oh, own.opening_hours), phone, website: site };
+    cat: pick(val('#admCat'), it.base?.cat || it.cat), opening_hours: pick(oh, own.opening_hours), phone, website: site,
+    kosher: pick(val('#admKosher'), kosherOf(own)), veg: pick(val('#admVeg'), vegOf(own)) };
 }
 // What each staff button does; true when something changed.
 const ADMIN_ACTS = {
@@ -2107,6 +2189,10 @@ async function init() {
     const b = e.target.closest('[data-cat]'); if (!b) return;
     S.cat = b.dataset.cat; S.limits = { list: 60, unknown: 60, closed: 40 }; refresh();
   });
+  $('#diets').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-diet]'); if (!b) return;
+    S.diet = b.dataset.diet === 'all' ? null : b.dataset.diet; S.limits = { list: 60, unknown: 60, closed: 40 }; refresh();
+  });
   document.querySelector('.langs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-lang]'); if (!b) return;
     S.lang = b.dataset.lang; store.set('lang', S.lang);
@@ -2136,6 +2222,10 @@ async function init() {
     const fq = e.target.closest('[data-fix-quick]');
     if (fq) { background(submitFix(fq.closest('[data-fix-for]').dataset.fixFor, fq.dataset.fixQuick)); return; }
     if (e.target.closest('[data-fix-send]')) { const f = e.target.closest('[data-fix-for]'); background(submitFix(f.dataset.fixFor, $('#fixInput').value)); return; }
+    const dop = e.target.closest('[data-diet-open]');
+    if (dop) { if (needMember()) { S.dietOpen = dop.dataset.dietOpen; refresh(); } return; }
+    if (e.target.closest('[data-diet-cancel]')) { S.dietOpen = null; refresh(); return; }
+    if (e.target.closest('[data-diet-send]')) { background(submitDiet(e.target.closest('[data-diet-for]').dataset.dietFor)); return; }
     if (e.target.closest('.fix-form')) return;
     const cb = e.target.closest('[data-ci]');
     if (cb) { background(checkIn(cb.dataset.ci, cb.dataset.v)); return; }

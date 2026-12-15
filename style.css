@@ -150,6 +150,11 @@ button, select, input { font: inherit; color: inherit; }
 .chip .n { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .chip[aria-pressed="true"] .n { color: inherit; opacity: 0.75; }
+/* Second row under "Eat": kashrut / vegetarian. Smaller than the categories so the first screen stays the same. */
+.chips.diets { margin-top: -4px; align-items: center; }
+.chip.mini { min-height: 36px; padding: 4px 12px; font-size: 0.82rem; }
+.diet-note { flex: none; margin: -4px 0 8px; padding: 0 max(22px, env(safe-area-inset-right, 0px)) 0 max(22px, env(safe-area-inset-left, 0px)); font-size: 0.78rem; color: var(--muted); }
+.tag.diet { background: color-mix(in srgb, var(--open) 14%, transparent); color: var(--ink); }
 .chip .ico { width: 22px; height: 22px; }
 
 .routebox {

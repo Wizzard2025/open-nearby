@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0 — 2026-12-15
+
+Clearer colours, and a page that explains them.
+
+- Map colours: closed places are red, places whose hours we do not know are yellow (with a dark icon), open places stay green and those closing soon orange. Before, closed was pale grey and unknown dark grey, so both looked «closed».
+- «Hours not listed» is now «No hours info» (Hebrew «אין מידע על שעות»), in the card, the list and its section title.
+- A «How to read the map» window: the four colours, what the dashed outline means (approximate hours), where hours come from and how to help (fix hours, report open or closed, mark kashrut and vegetarian). It opens from a small «?» next to «in this part of the map» and from a link at the bottom of the list.
+
 ## 1.7.1 — 2026-12-15
 
 Fixes to kosher and vegetarian marks.

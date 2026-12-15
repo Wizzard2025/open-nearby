@@ -37,11 +37,11 @@ const DOT_ICONS = {
   money: '<path d="M12 3v18M16.5 7.5c-.7-1.5-2.4-2.3-4.5-2.3-2.6 0-4.3 1.3-4.3 3.2 0 4.3 9 2.3 9 6.8 0 2-1.9 3.4-4.7 3.4-2.3 0-4-.9-4.8-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
 const DOT_KIND = { cafe: 'cafe', ice_cream: 'cafe', coffee: 'cafe', clothes: 'clothes', boutique: 'clothes', shoes: 'clothes', mobile_phone: 'phone', electronics: 'phone', computer: 'phone', florist: 'flower', garden_centre: 'flower', bureau_de_change: 'money', money_transfer: 'money', bank: 'money', hairdresser: 'hair', barber: 'hair', beauty: 'beauty', cosmetics: 'beauty', perfumery: 'beauty', massage: 'beauty', tattoo: 'beauty' };
-// Badges: hours unknown = dark slate with a white icon; closed = pale grey with a grey icon, so it fades back
-// and the coloured pins of what is open stand out.
-const DOT_COL = { unknown: '#5f6d78', closed: '#d5dade' };
+// Badges: open = green, closed = red, hours not known = yellow with a dark icon (white does not read on yellow).
+// The same colours are explained on the «About the colours» page.
+const DOT_COL = { unknown: '#f2c230', closed: '#d64235' };
 const kindOf = (it) => DOT_KIND[it.tags.amenity] || DOT_KIND[it.tags.shop] || it.cat;
-const dotIcon = (it) => (it.st.k === 'closed' ? 'g-' : 'i-') + kindOf(it);
+const dotIcon = (it) => (it.st.k === 'unknown' ? 'd-' : 'i-') + kindOf(it);
 // Register white icons in the map style (drawn from the same SVG paths) for the symbol layer on top of the dots.
 function addDotIcons(gm) {
   const all = { ...ICONS, ...DOT_ICONS };
@@ -52,7 +52,7 @@ function addDotIcons(gm) {
       img.onerror = () => ok();
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" color="${col}">${body}</svg>`);
     });
-    Promise.all([add('i-', '#fff'), add('g-', '#7b8791')]).then(res, res); // add() never rejects; resolve either way
+    Promise.all([add('i-', '#fff'), add('d-', '#4a3b00')]).then(res, res); // add() never rejects; resolve either way
   })));
 }
 const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || DOT_ICONS[k]}</svg>`;
@@ -361,6 +361,29 @@ function adCardHTML() {
     <div class="pc-bottom"><span></span>${a ? `<a class="gobtn" href="${esc(a.href)}" target="_blank" rel="noopener sponsored">${esc(t('go'))}</a>` : `<button type="button" class="gobtn" data-ad-open>${esc(t('adCta'))}</button>`}</div></article>`;
 }
 // "Advertise here": a short request form; requests land in the ad_requests table, readable only by the site owner.
+// ---------- "How to read the map": colours, where hours come from, how to help ----------
+const LEGEND = [['open', 'var(--open)'], ['soon', 'var(--soon)'], ['closed', DOT_COL.closed], ['unknown', DOT_COL.unknown]];
+function aboutFill() {
+  $('#aboutT').textContent = t('aboutTitle');
+  $('#aboutOk').textContent = t('a2hsOk');
+  const dots = LEGEND.map(([k, c]) => `<li><span class="ldot" style="background:${c}"></span>${esc(t('about_' + k))}</li>`).join('');
+  $('#aboutBody').innerHTML = `<ul class="legend">${dots}</ul>
+    <p class="ad-hint"><span class="pill open approx">${esc(t('aboutDashed'))}</span> ${esc(t('aboutApprox'))}</p>
+    <h3>${esc(t('aboutSourcesT'))}</h3><p>${esc(t('aboutSources'))}</p>
+    <h3>${esc(t('aboutHelpT'))}</h3><p>${esc(t('aboutHelp'))}</p>`;
+}
+// An open explainer window follows a language change.
+function refillOpenDialogs() {
+  if ($('#a2hsDlg')?.open) { a2hsFill($('#a2hsDlg'), a2hsPlatform()); }
+  if ($('#aboutDlg')?.open) { aboutFill(); }
+}
+function initAbout() {
+  const dlg = $('#aboutDlg'); if (!dlg) { return; }
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-about-open]')) { aboutFill(); dlg.showModal(); track('about', 'open'); return; }
+    if (e.target.closest('[data-about-close]')) { dlg.close(); }
+  });
+}
 // ---------- "Add to the home screen" explainer: shown once on a phone, never in the installed app ----------
 const A2HS = { prompt: null }, A2HS_INSTALL = '#a2hsInstall', A2HS_SEEN = 'a2hsSeen';
 function a2hsPlatform() {
@@ -513,7 +536,7 @@ function addAppLayers() {
   gm.addLayer({ id: 'dots', type: 'circle', source: 'dots', layout: { 'circle-sort-key': ['-', 0, ['get', 's']] }, paint: {
     // small dots when zoomed out; from street level they grow into round badges with an icon of what the place is
     'circle-radius': ['interpolate', ['linear'], ['zoom'], 12.5, 3.5, 13.8, 5, 14.6, ['case', ['==', ['get', 's'], 1], 7.5, 8.5], 16.5, ['case', ['==', ['get', 's'], 1], 10.5, 12]], 'circle-color': ['get', 'c'], 'circle-opacity': ['get', 'o'],
-    'circle-stroke-color': ['case', ['==', ['get', 's'], 1], '#b9c1c7', '#ffffff'], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13.8, 1.5, 15, 2] } });
+    'circle-stroke-color': '#ffffff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 13.8, 1.5, 15, 2] } });
   gm.addLayer({ id: 'dot-icons', type: 'symbol', source: 'dots', minzoom: 14, layout: {
     'icon-image': ['get', 'k'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.45, 14.6, ['case', ['==', ['get', 's'], 1], 0.5, 0.58], 16.5, ['case', ['==', ['get', 's'], 1], 0.7, 0.8]], 'symbol-sort-key': ['-', 0, ['get', 's']],
     'icon-allow-overlap': true, 'icon-ignore-placement': true }, paint: { 'icon-opacity': ['get', 'o'] } });
@@ -543,7 +566,7 @@ function pinIcon(it, sel) {
   const inner = br ? `<span class="blogo" style="background:${br.bg};color:${br.fg}">${esc(br.t)}</span>` : svg(kindOf(it));
   return MK.divIcon({
     iconSize: [34, 40], iconAnchor: [17, 40],
-    html: `<div class="pin${sel ? ' sel' : ''}${br ? ' branded' : ''}" style="--pc:${cssVar(STATUS_VAR[it.st.k])}">${inner}</div>`,
+    html: `<div class="pin${sel ? ' sel' : ''}${br ? ' branded' : ''}${it.st.k === 'unknown' ? ' nohours' : ''}" style="--pc:${DOT_COL[it.st.k] || cssVar(STATUS_VAR[it.st.k])}">${inner}</div>`,
   });
 }
 const PINS = new Map(); // id -> { m: marker, key }
@@ -710,7 +733,7 @@ function applyLang() {
   }
   document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
   $('#kicker').textContent = t('kicker');
-  if ($('#a2hsDlg')?.open) { a2hsFill($('#a2hsDlg'), a2hsPlatform()); }
+  refillOpenDialogs();
   if ($('#accBtn')) $('#accBtn').title = ACC ? (ACC.username || ACC.email) : t('acc');
   ACCUI.html = ''; background(renderAccount());
   if (typeof applyTheme === 'function' && $('#themeBtn')?.textContent) applyTheme();
@@ -2156,6 +2179,7 @@ async function init() {
   });
   initAdForm();
   initInstallHint();
+  initAbout();
   document.addEventListener('click', (e) => { if (e.target.closest('[data-ad-close]')) { try { sessionStorage.setItem('adClosed', '1'); } catch {} renderAdBanner(); setSheet(sheet().dataset.state); } });
   initShade();
   initLayers();

@@ -25,7 +25,7 @@ area["ISO3166-1"="IL"][admin_level=2]->.il;
 out center tags meta;"""
 MIRRORS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 KEEP = ["check_date", "survey:date", "name", "name:he", "name:ru", "name:en", "name:ar", "brand", "shop", "amenity", "opening_hours", "operator", "cash_in", "atm", "network", "brand:en", "brand:ru", "brand:he", "operator:en",
-        "cuisine", "diet:kosher", "kosher", "takeaway", "delivery", "fee",
+        "cuisine", "diet:kosher", "kosher", "diet:vegetarian", "diet:vegan", "takeaway", "delivery", "fee",
         "addr:street", "addr:housenumber", "addr:city", "phone", "contact:phone", "website"]
 
 def fetch():

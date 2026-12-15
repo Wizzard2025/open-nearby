@@ -102,9 +102,9 @@ window.DB = (() => {
     unhideShop: async (shopId) => { await staff(); check(await sb.from('hidden_shops').delete().eq('shop_id', shopId)); },
     // Any shop, also the built-in ones: one row of changed details per shop. Every field is sent, so an empty one clears it.
     // Returns the server's times (updated_at, and hours_at when the hours last changed).
-    editShop: async ({ shop_id, lat, lon, name, cat, opening_hours, phone, website }) => {
+    editShop: async ({ shop_id, lat, lon, name, cat, opening_hours, phone, website, kosher, veg }) => {
       await staff();
-      return check(await sb.from('shop_edits').upsert({ shop_id, lat, lon, name, cat, opening_hours, phone, website }, { onConflict: 'shop_id' })
+      return check(await sb.from('shop_edits').upsert({ shop_id, lat, lon, name, cat, opening_hours, phone, website, kosher, veg }, { onConflict: 'shop_id' })
         .select('updated_at, hours_at').single());
     },
     clearEdit: async (shopId) => { await staff(); check(await sb.from('shop_edits').delete().eq('shop_id', shopId)); },
@@ -120,13 +120,15 @@ window.DB = (() => {
   async function area([s, w, n, e]) {
     const data = check(await sb.rpc('community_area', { s, w, n, e }));
     return { places: data.places || [], fixes: data.fixes || [], checkins: data.checkins || [], parking: data.parking || [],
-      hidden: data.hidden || [], edits: data.edits || [] };
+      hidden: data.hidden || [], edits: data.edits || [], diets: data.diets || [] };
   }
 
   return {
     area,
     addPlace: (row) => insert('places', row),
     fixHours: (row) => insert('hours_fixes', row),
+    // Kashrut / vegetarian mark from the shop card: { shop_id, lat, lon, kosher?, veg? }.
+    dietReport: (row) => insert('diet_reports', row),
     checkin: (row) => insert('checkins', row),
     parking: (row) => insert('parking_reports', row),
     // Ad requests are write-only for visitors (no read-back): nobody but the owner sees the contacts.

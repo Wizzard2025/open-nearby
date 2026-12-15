@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.7.0 — 2026-12-15
+
+Kosher and vegetarian places to eat.
+
+- Under «Eat» a second, smaller row of chips appears: «All · Kosher · Vegetarian · Vegan» (vegan places are counted as vegetarian too), with how many places nearby have each mark. It shows only in that category, so the first screen stays the same. With a filter on, a line says how many places are left out for lack of a mark («Only places with a mark: 22 of 493»): most places have no kashrut or vegetarian information yet, and no mark does not mean not kosher.
+- The shop card shows the marks: kosher, kosher (meat), kosher (dairy), kosher (pareve), not kosher, vegetarian, vegan. They come from OpenStreetMap (`diet:kosher`, `diet:vegetarian`, `diet:vegan`, a vegetarian or vegan cuisine).
+- Members can mark a place to eat from its card («Kosher / vegetarian»): kashrut and vegetarian, each «don't know» by default. Everyone sees the latest mark of each kind. The database takes one mark per place every 30 minutes from a person, within the shared limit of 60 reports an hour (`supabase/migrations/20261215120000_diet.sql`); who made a mark is not public.
+- Staff set the same two fields in their edit of a shop; a staff edit wins over members' marks, and the form shows the values already saved, so changing another field keeps them.
+- Bank Leumi Ofakim is in the town: the Bank of Israel list puts it 15 km east (right latitude, wrong longitude). A branch whose registry position is more than 5 km from its address is now placed by its address.
+- Staff edits: a save or undo made while the map was loading the area is no longer overwritten by that load's older answer.
+
 ## 1.6.0 — 2026-11-29
 
 Staff can update any shop, and Bank Leumi branch hours.

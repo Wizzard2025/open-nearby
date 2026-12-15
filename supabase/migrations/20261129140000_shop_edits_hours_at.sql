@@ -1,7 +1,10 @@
 -- When a staff edit's hours last changed, apart from updated_at: changing only the phone must not make old staff hours
 -- newer than a visitor's later hours fix (the app compares the two by time).
 alter table public.shop_edits add column if not exists hours_at timestamptz;
+-- The backfill must not run the stamp trigger, which would replace each edit's author and time.
+alter table public.shop_edits disable trigger shop_edits_stamp;
 update public.shop_edits set hours_at = updated_at where hours_at is null and opening_hours is not null;
+alter table public.shop_edits enable trigger shop_edits_stamp;
 grant select (hours_at) on public.shop_edits to anon, authenticated;
 
 create or replace function public.shop_edits_stamp() returns trigger

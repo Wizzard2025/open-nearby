@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.1 — 2026-12-15
+
+Fixes to kosher and vegetarian marks.
+
+- Members' kashrut / vegetarian marks were refused by the database: after saving, the app asked for every column, including the hidden author. It now asks only for the mark's id and time, so marks are saved.
+- Staff can confirm a shop's own value against a member's mark (for example «kosher» for a place a member marked «not kosher»): a value chosen in the edit form is kept even when it equals the shop's data.
+- A «vegetarian» or «not vegetarian» mark now outweighs a vegan cuisine in the data, so such a place leaves the «Vegan» filter. A vegan cuisine counts as vegetarian.
+- The nightly update keeps OpenStreetMap's `diet:vegetarian` and `diet:vegan` tags, so places tagged that way get the marks and appear in the filters after the next update.
+
 ## 1.7.0 — 2026-12-15
 
 Kosher and vegetarian places to eat.

@@ -1202,11 +1202,13 @@ function kosherOf(tg) {
   if (YES(k)) { return 'yes'; }
   return ['meat', 'dairy', 'pareve', 'no'].includes(k) ? k : null;
 }
+// Explicit diet:* tags (also members' and staff marks) come before what the cuisine suggests.
 function vegOf(tg) {
   if (tg['diet:vegetarian'] === 'no') { return 'no'; }
   const cuisine = String(tg.cuisine || '');
-  if (YES(tg['diet:vegan']) || /\bvegan\b/.test(cuisine)) { return 'vegan'; }
-  return YES(tg['diet:vegetarian']) || /\bvegetarian\b/.test(cuisine) ? 'vegetarian' : null;
+  const vegan = YES(tg['diet:vegan']) || (tg['diet:vegan'] !== 'no' && /\bvegan\b/.test(cuisine));
+  if (vegan) { return 'vegan'; }
+  return YES(tg['diet:vegetarian']) || /\b(?:vegetarian|vegan)\b/.test(cuisine) ? 'vegetarian' : null;
 }
 const isKosher = (it) => !!kosherOf(it.tags) && kosherOf(it.tags) !== 'no';
 const isVeg = (it) => ['vegetarian', 'vegan'].includes(vegOf(it.tags));
@@ -1980,8 +1982,10 @@ function editRow(it) {
   if (bad.some(Boolean)) { return null; }
   return { shop_id: it.id, lat: it.lat, lon: it.lon, name: pick(val('#admName').slice(0, 80), own.name),
     cat: pick(val('#admCat'), it.base?.cat || it.cat), opening_hours: pick(oh, own.opening_hours), phone, website: site,
-    kosher: pick(val('#admKosher'), kosherOf(own)), veg: pick(val('#admVeg'), vegOf(own)) };
+    ...dietChoice(val) };
 }
+// A chosen kashrut / vegetarian value is kept even when it equals the shop's own: it must outweigh members' marks.
+const dietChoice = (val) => ({ kosher: val('#admKosher') || null, veg: val('#admVeg') || null });
 // What each staff button does; true when something changed.
 const ADMIN_ACTS = {
   saveEdit: async (it) => {

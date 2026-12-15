@@ -53,10 +53,11 @@ window.DB = (() => {
   const forget = () => { cached = null; };
 
   // Members only: the database refuses everyone else, so the app asks before trying.
-  async function insert(table, row) {
+  // `columns`: what to read back; a table whose author column is not readable (diet_reports) must name its columns.
+  async function insert(table, row, columns = '*') {
     const a = await account();
     if (!a?.member) { throw fail('need_account'); }
-    const data = check(await sb.from(table).insert(row).select().single());
+    const data = check(await sb.from(table).insert(row).select(columns).single());
     return data;
   }
 
@@ -128,7 +129,7 @@ window.DB = (() => {
     addPlace: (row) => insert('places', row),
     fixHours: (row) => insert('hours_fixes', row),
     // Kashrut / vegetarian mark from the shop card: { shop_id, lat, lon, kosher?, veg? }.
-    dietReport: (row) => insert('diet_reports', row),
+    dietReport: (row) => insert('diet_reports', row, 'id, created_at'),
     checkin: (row) => insert('checkins', row),
     parking: (row) => insert('parking_reports', row),
     // Ad requests are write-only for visitors (no read-back): nobody but the owner sees the contacts.

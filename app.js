@@ -1185,8 +1185,8 @@ function dietFilter(list) {
   const test = DIET_TEST[S.diet];
   const kept = test ? list.filter(test) : list;
   if (row) {
-    const n = (k) => list.filter(DIET_TEST[k]).length;
-    const chip = (k, label) => `<button type="button" class="chip mini" data-diet="${k}" aria-pressed="${(S.diet || 'all') === k}">${esc(label)}${k === 'all' ? '' : ` <span class="n">${n(k)}</span>`}</button>`;
+    const count = (k) => (k === 'all' ? '' : ' <span class="n">' + list.filter(DIET_TEST[k]).length + '</span>');
+    const chip = (k, label) => `<button type="button" class="chip mini" data-diet="${k}" aria-pressed="${(S.diet || 'all') === k}">${esc(label)}${count(k)}</button>`;
     row.innerHTML = chip('all', t('dietAll')) + chip('kosher', t('dietKosher')) + chip('veg', t('dietVeg')) + chip('vegan', t('dietVegan'));
     row.hidden = false;
     note.textContent = test ? t('dietNote', { n: kept.length, m: list.length }) : '';
@@ -1219,7 +1219,7 @@ const DIET = new Map();
 function dietPut(r) {
   const cur = DIET.get(r.shop_id) || {}, time = toSec(r.created_at);
   for (const k of ['kosher', 'veg']) {
-    if (r[k] && !(cur[k]?.time > time)) { cur[k] = { v: r[k], time }; }
+    if (r[k] && (cur[k]?.time ?? -Infinity) <= time) { cur[k] = { v: r[k], time }; }
   }
   DIET.set(r.shop_id, cur);
 }
@@ -1245,15 +1245,20 @@ function editedTags(base, ed) {
   setDiet(tags, ed.kosher, ed.veg);
   return { tags, cat };
 }
+// The shop's own data with members' kashrut / vegetarian marks over it (a staff edit is applied after these).
+function withMarks(base, dm) {
+  if (!dm) { return base; }
+  const tags = { ...base.tags };
+  setDiet(tags, dm.kosher?.v, dm.veg?.v);
+  return { ...base, tags };
+}
 // Whether a visitor's hours fix applies: there is one, and no staff hours set at the same time or later.
 const fixWins = (fx, ed) => !!fx && !(ed?.opening_hours && (ed.hoursTime ?? ed.time) >= fx.time);
 function applyCommunity(it) {
   const fx = FIX.get(it.id), ed = EDIT.get(it.id), dm = DIET.get(it.id);
   if (!fx && !ed && !dm && !it.base) { return; }
   it.base ??= { tags: it.tags, cat: it.cat };
-  const marked = dm ? { ...it.base, tags: { ...it.base.tags } } : it.base;
-  if (dm) { setDiet(marked.tags, dm.kosher?.v, dm.veg?.v); }
-  const { tags, cat } = editedTags(marked, ed);
+  const { tags, cat } = editedTags(withMarks(it.base, dm), ed);
   const byFix = fixWins(fx, ed);
   const oh = byFix ? fx.oh : ed?.opening_hours;
   if (oh) { tags.opening_hours = oh; }
@@ -2190,7 +2195,7 @@ async function init() {
     S.cat = b.dataset.cat; S.limits = { list: 60, unknown: 60, closed: 40 }; refresh();
   });
   $('#diets').addEventListener('click', (e) => {
-    const b = e.target.closest('[data-diet]'); if (!b) return;
+    const b = e.target.closest('[data-diet]'); if (!b) { return; }
     S.diet = b.dataset.diet === 'all' ? null : b.dataset.diet; S.limits = { list: 60, unknown: 60, closed: 40 }; refresh();
   });
   document.querySelector('.langs').addEventListener('click', (e) => {

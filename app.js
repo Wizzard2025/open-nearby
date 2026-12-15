@@ -37,11 +37,11 @@ const DOT_ICONS = {
   money: '<path d="M12 3v18M16.5 7.5c-.7-1.5-2.4-2.3-4.5-2.3-2.6 0-4.3 1.3-4.3 3.2 0 4.3 9 2.3 9 6.8 0 2-1.9 3.4-4.7 3.4-2.3 0-4-.9-4.8-2.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
 const DOT_KIND = { cafe: 'cafe', ice_cream: 'cafe', coffee: 'cafe', clothes: 'clothes', boutique: 'clothes', shoes: 'clothes', mobile_phone: 'phone', electronics: 'phone', computer: 'phone', florist: 'flower', garden_centre: 'flower', bureau_de_change: 'money', money_transfer: 'money', bank: 'money', hairdresser: 'hair', barber: 'hair', beauty: 'beauty', cosmetics: 'beauty', perfumery: 'beauty', massage: 'beauty', tattoo: 'beauty' };
-// Badges: open = green, closed = red, hours not known = yellow with a dark icon (white does not read on yellow).
-// The same colours are explained on the «About the colours» page.
-const DOT_COL = { unknown: '#f2c230', closed: '#d64235' };
+// Badges: open = green, closing soon = orange, closed = red, hours not known = grey.
+// The same colours are explained in the «How to read the map» window.
+const DOT_COL = { unknown: '#7d8a94', closed: '#d64235' };
 const kindOf = (it) => DOT_KIND[it.tags.amenity] || DOT_KIND[it.tags.shop] || it.cat;
-const dotIcon = (it) => (it.st.k === 'unknown' ? 'd-' : 'i-') + kindOf(it);
+const dotIcon = (it) => 'i-' + kindOf(it);
 // Register white icons in the map style (drawn from the same SVG paths) for the symbol layer on top of the dots.
 function addDotIcons(gm) {
   const all = { ...ICONS, ...DOT_ICONS };
@@ -52,7 +52,7 @@ function addDotIcons(gm) {
       img.onerror = () => ok();
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" color="${col}">${body}</svg>`);
     });
-    Promise.all([add('i-', '#fff'), add('d-', '#4a3b00')]).then(res, res); // add() never rejects; resolve either way
+    add('i-', '#fff').then(res, res); // add() never rejects; resolve either way
   })));
 }
 const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || DOT_ICONS[k]}</svg>`;
@@ -566,7 +566,7 @@ function pinIcon(it, sel) {
   const inner = br ? `<span class="blogo" style="background:${br.bg};color:${br.fg}">${esc(br.t)}</span>` : svg(kindOf(it));
   return MK.divIcon({
     iconSize: [34, 40], iconAnchor: [17, 40],
-    html: `<div class="pin${sel ? ' sel' : ''}${br ? ' branded' : ''}${it.st.k === 'unknown' ? ' nohours' : ''}" style="--pc:${DOT_COL[it.st.k] || cssVar(STATUS_VAR[it.st.k])}">${inner}</div>`,
+    html: `<div class="pin${sel ? ' sel' : ''}${br ? ' branded' : ''}" style="--pc:${DOT_COL[it.st.k] || cssVar(STATUS_VAR[it.st.k])}">${inner}</div>`,
   });
 }
 const PINS = new Map(); // id -> { m: marker, key }

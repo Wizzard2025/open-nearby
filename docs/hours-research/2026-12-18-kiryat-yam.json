@@ -1,0 +1,780 @@
+{
+ "area": "Kiryat Yam and neighbouring parts of Kiryat Bialik / Kiryat Motzkin",
+ "date": "2026-12-18",
+ "loaded": [
+  {
+   "shop_id": "ov86bc5da1-fa68-43",
+   "name": "החמניה סניף רבמ״ד ק.מוצקין",
+   "opening_hours": "Su-Th 07:45-21:00; Fr 07:45-15:00; Sa off",
+   "verdict": "CONFIRMED",
+   "source": "https://www.hamaniaonline.co.il/branches.html",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ovd6c3f473-c674-4f",
+   "name": "החמניה סניף רבמ״ד ק.מוצקין",
+   "opening_hours": "Su-Th 07:45-21:00; Fr 07:45-15:00; Sa off",
+   "verdict": "CONFIRMED",
+   "source": "https://www.hamaniaonline.co.il/branches.html",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov1f630f9d-def5-4a",
+   "name": "אבידור - מדרסים, אביזרים ונעלי נוחות | סניף קריית מוצקין",
+   "opening_hours": "Su,Tu,Th 09:00-19:00; Mo,We 09:00-18:00; Fr 09:00-13:00; Sa off",
+   "verdict": "CONFIRMED",
+   "source": "https://www.avidorhc.co.il/branches_kiryat_motzki",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov33df5336-7482-4c",
+   "name": "צומת ספרים - קריית ביאליק",
+   "opening_hours": "Su-Th 10:00-22:00; Fr 09:00-14:30; Sa 17:00-23:00",
+   "verdict": "CONFIRMED",
+   "source": "https://www.booknet.co.il/סניפים/67/%d7%a7%d7%a8%d7%99%d7%95%d7%9f",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov2c689620-72ab-4c",
+   "name": "דודו אוטמזגין",
+   "opening_hours": "Su,Th 06:00-20:15; Mo-We 06:30-20:00; Fr 06:00-16:00",
+   "verdict": "CONFIRMED",
+   "source": "https://www.d.co.il/38174750/43740/",
+   "source_type": "directory",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ov5c5de9a3-113d-47",
+   "name": "החמניה סניף קרית חיים",
+   "opening_hours": "Mo-Su 00:00-24:00",
+   "verdict": "CONFIRMED",
+   "source": "http://www.hamaniaonline.co.il/branches.html",
+   "source_type": "chain-site",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ovbdc9c136-e037-49",
+   "name": "החמניה קרית מוצקין",
+   "opening_hours": "Mo-Su 06:00-24:00",
+   "verdict": "CONFIRMED",
+   "source": "http://www.hamaniaonline.co.il/branches.html",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov2bf9155e-9916-4e",
+   "name": "קפה לנדוור סניף קריון",
+   "opening_hours": "Su-Th 09:00-22:00; Fr 08:30-14:30; Sa (sunset+01:10)-23:00",
+   "verdict": "CORRECTED",
+   "source": "https://www.landwercafe.co.il/branch/%d7%a7%d7%a8%d7%99%d7%95%d7%9f/",
+   "source_type": "chain-site",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ov0cf6e0b0-132f-4d",
+   "name": "מאמא שניצל",
+   "opening_hours": "Su-Th 11:30-21:30",
+   "verdict": "CONFIRMED",
+   "source": "https://www.mamashnitzel.co.il/",
+   "source_type": "own-site",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ovc5c01431-e407-49",
+   "name": "מאמא שניצל",
+   "opening_hours": "Su-Th 11:30-21:30",
+   "verdict": "CONFIRMED",
+   "source": "https://www.mamashnitzel.co.il/",
+   "source_type": "own-site",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ov86a30bfb-12c7-41",
+   "name": "מקדונלד'ס",
+   "opening_hours": "Su-Th 11:00-23:00; Fr 10:30-23:00; Sa 10:00-23:00",
+   "verdict": "CONFIRMED",
+   "source": "https://www.mcdonalds.co.il/%D7%90%D7%99%D7%AA%D7%95%D7%A8_%D7%9E%D7%A1%D7%A2%D7%93%D7%94?store_id=158",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov1be51509-cf8e-48",
+   "name": "Japanika",
+   "opening_hours": "Su-Th 12:00-24:00; Fr 12:00-(sunset-02:30); Sa (sunset+01:40)-24:00",
+   "verdict": "CORRECTED",
+   "source": "https://japanika.net/branches/",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov0596faf3-900a-45",
+   "name": "Ruben קריון - מהדרין",
+   "opening_hours": "Su-We 12:00-23:00; Th 12:00-24:00; Fr 12:00-15:00; Sa (sunset+02:10)-24:00",
+   "verdict": "CORRECTED",
+   "source": "https://rubenisrael.co.il/branches/bialik/",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov32d189d3-a39e-4b",
+   "name": "ביגה קרית ים",
+   "opening_hours": "Su-Th 08:00-24:00; Fr 08:00-15:00; Sa (sunset+01:10)-24:00",
+   "verdict": "CONFIRMED",
+   "source": "https://biga-bakery.co.il/branches/",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ovbe53e6cf-71aa-43",
+   "name": "גפניקה",
+   "opening_hours": "Su-Th 12:00-24:00; Fr 12:00-(sunset-02:30); Sa (sunset+01:40)-24:00",
+   "verdict": "CORRECTED",
+   "source": "https://japanika.net/branch/%d7%a7%d7%a8%d7%99%d7%aa-%d7%9e%d7%95%d7%a6%d7%a7%d7%99%d7%9f-%e2%9c%a1%ef%b8%8e-%d7%9b%d7%a9%d7%a8/",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ove7fd3ceb-27f2-43",
+   "name": "חומוס משאוושה (סניף ק.מוצקין)",
+   "opening_hours": "Su-Th 08:00-21:00; Fr 08:00-16:00; Sa off",
+   "verdict": "CONFIRMED",
+   "source": "https://www.b144.co.il/b144_sip/4A1404134470655D49100C1444706D5541/",
+   "source_type": "directory",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ov68531147-5eef-45",
+   "name": "פיצרייה טוסקנה - סניף קריית מוצקין",
+   "opening_hours": "Su-Th 09:00-23:30; Fr unknown; Sa unknown",
+   "verdict": "CORRECTED",
+   "source": "https://www.pizzatoscana.co.il/",
+   "source_type": "own-site",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ovdff3c382-962a-49",
+   "name": "Tienda",
+   "opening_hours": "Su-Th 10:00-23:00; Fr 08:00-17:00; Sa unknown",
+   "verdict": "CORRECTED",
+   "source": "https://www.tienda.co.il/branches/",
+   "source_type": "chain-site",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ov747064b1-ad0d-42",
+   "name": "Noamit nails & beauty",
+   "opening_hours": "Su 10:00-18:00; Mo-Th 09:00-18:00; Fr,Sa off",
+   "verdict": "CONFIRMED",
+   "source": "https://lee.co.il/b/n2yFe?tab=lessons",
+   "source_type": "own-site",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ovecc5db42-ffa7-44",
+   "name": "אלי קפלוטו מעצבי שיער",
+   "opening_hours": "Su 09:00-19:00; Mo off; Tu-Th 09:00-19:00; Fr 09:00-14:00; Sa off",
+   "verdict": "CONFIRMED",
+   "source": "https://www.eli-kapaluto.co.il/",
+   "source_type": "own-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov4226f138-ad3a-4f",
+   "name": "CastroMen Kiryon - קסטרומן קריון",
+   "opening_hours": "Su-Th 09:30-22:00; Fr 09:00-15:00; Sa 14:00-22:00",
+   "verdict": "CONFIRMED",
+   "source": "https://www.castro.com/he/stores",
+   "source_type": "chain-site",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ov8cf4e0b1-687c-4c",
+   "name": "Icon fashion",
+   "opening_hours": "Su-Th 09:00-20:00; Fr 09:00-14:00; Sa off",
+   "verdict": "CONFIRMED",
+   "source": "https://icon-fashion.co.il/contact/",
+   "source_type": "own-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov42e936cc-9264-46",
+   "name": "בודי שופ קריון",
+   "opening_hours": "Su-Th 10:00-22:00; Fr 09:00-14:30; Sa 18:00-22:30",
+   "verdict": "CONFIRMED",
+   "source": "https://www.bodyshop.co.il/stores/",
+   "source_type": "chain-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov37ac091e-8923-47",
+   "name": "המזרונאי עולם השינה",
+   "opening_hours": "Su-Th 09:00-20:00; Fr 09:00-13:00",
+   "verdict": "CONFIRMED",
+   "source": "http://www.hamizronai.com/",
+   "source_type": "own-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov2a33fadf-9603-4b",
+   "name": "עולם של חרוזים",
+   "opening_hours": "Su-Th 08:30-19:00; Fr 08:30-13:30",
+   "verdict": "CONFIRMED",
+   "source": "https://www.olamshelharuzim.co.il/",
+   "source_type": "own-site",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov946ae68a-2a80-4d",
+   "name": "טבק אור",
+   "opening_hours": "Su-Th 08:00-20:00; Fr 08:00-14:00; Sa 19:00-21:00",
+   "verdict": "CONFIRMED",
+   "source": "http://www.tabakor.co.il/",
+   "source_type": "own-site",
+   "confidence": "medium"
+  },
+  {
+   "shop_id": "ov81c68b4a-afc9-48",
+   "name": "Humongous",
+   "opening_hours": "Su-Th,Sa 12:00-24:00, Fr 12:00-02:00",
+   "verdict": "CONFIRMED",
+   "source": "https://www.humongous.co.il/branches/krayot",
+   "source_type": "fixed-syntax",
+   "confidence": "high"
+  },
+  {
+   "shop_id": "ov8d38a9b1-2241-45",
+   "name": "Lilia Flowers",
+   "opening_hours": "Su 08:00-13:00; Mo-Th 08:00-13:00,16:00-20:00; Fr 08:00-16:00",
+   "verdict": "CONFIRMED",
+   "source": "",
+   "source_type": "fixed-syntax",
+   "confidence": "high"
+  }
+ ],
+ "data_problems": [
+  {
+   "id": "ovc479791b-e412-4d",
+   "name": "East and West",
+   "problem": "wrong location: the address is HaHalutz 1 in Hadar, Haifa (about 32.81,35.00), but the coordinates 32.843,35.090 are in Kiryat Bialik"
+  },
+  {
+   "id": "ovc4ad794a-a14c-4e",
+   "name": "דסטה תבלינים",
+   "problem": "wrong kind: a spice shop tagged as convenience"
+  },
+  {
+   "id": "ovd6c3f473-c674-4f",
+   "name": "החמניה סניף רבמ״ד ק.מוצקין",
+   "problem": "duplicate of ov86bc5da1-fa68-43 (same name, address and phone); its coordinates 32.8345,35.0821 are about 650 m from Ben Gurion 84, so wrong location too"
+  },
+  {
+   "id": "n3073992011",
+   "name": "מעדני מניה",
+   "problem": "none (address missing in our data; b144 gives Sderot Yerushalayim 51, Kiryat Yam)"
+  },
+  {
+   "id": "ov3c084b82-fae7-46",
+   "name": "מעדני רוסמן",
+   "problem": "possibly wrong location or closed; could not be confirmed"
+  },
+  {
+   "id": "ov64056c26-90ca-43",
+   "name": "פיצוחי סביניה",
+   "problem": "wrong kind: a nuts and dried-fruit shop tagged as convenience"
+  },
+  {
+   "id": "ov1f630f9d-def5-4a",
+   "name": "אבידור - מדרסים, אביזרים ונעלי נוחות | סניף קריית מוצקין",
+   "problem": "wrong kind: orthopedic insoles and comfort-shoe store, not a pharmacy. Saturday is not listed on the page; 'off' is inferred."
+  },
+  {
+   "id": "ovab48f829-c3ef-42",
+   "name": "אינסטלטור בקריות זה יהודה ⭐⭐⭐",
+   "problem": "wrong kind: plumber service with no storefront, not a pharmacy. The name contains star emojis."
+  },
+  {
+   "id": "ova5ce6501-b2cf-43",
+   "name": "ביובית בקריות וחיפה",
+   "problem": "wrong kind: sewage-truck service with no storefront, not a pharmacy"
+  },
+  {
+   "id": "ov4f667865-d6ad-43",
+   "name": "בית מרקחת היסוד",
+   "problem": "none. No web listing found for this name or phone. The website field (hotmail.com) is bogus."
+  },
+  {
+   "id": "ovf280b201-02bf-4a",
+   "name": "בית מרקחת חניתה",
+   "problem": "none. No listing found. The website field is a generic pharmanet.co.il homepage."
+  },
+  {
+   "id": "ov36fa4e17-24a1-4d",
+   "name": "בית מרקחת ניצן",
+   "problem": "possible rename or duplicate. b144 lists 'בית מרקחת הקריות' at Mordechai Namir 11, Kiryat Yam, with a different phone (04-8721665). No listing found for 'ניצן' or 04-8751680."
+  },
+  {
+   "id": "ov8ab295d7-38f1-42",
+   "name": "בלושטיין מפות ועוד בע\"מ",
+   "problem": "wrong kind: map/printing business, not a pharmacy. Wrong city label: Herbert Lehman Blvd is in Kiryat Yam, not Kiryat Bialik. The Facebook page could not be read."
+  },
+  {
+   "id": "ove238f233-0673-45",
+   "name": "ד\"ר אברהים בסול - רשת מרפאות שיניים",
+   "problem": "wrong kind: dental clinic, not a pharmacy. Its website returned 503."
+  },
+  {
+   "id": "ov50ae69eb-c21a-48",
+   "name": "ד\"ר צח מסלטי - רופא וטרינר חירום",
+   "problem": "wrong kind: veterinarian, not a pharmacy. Wrong city label: the address is Kiryat Yam, not Kiryat Bialik. Same hours appear for his Shavit clinic in Kiryat Ata (d.co.il/80295036). Saturday 'off' is inferred; a 24h emergency line may exist."
+  },
+  {
+   "id": "ov688c3520-dce1-42",
+   "name": "המרכז הישראלי לתמלול והקלטה",
+   "problem": "wrong kind: transcription/recording service, not a pharmacy. Same address and coordinates as מילופארם (Derech Akko 140)."
+  },
+  {
+   "id": "w340380236",
+   "name": "מדיקה",
+   "problem": "none. No address. b144 lists 'מדיקה - בית מרקחת' at Herbert Lehman 1, Kiryat Yam, but these coordinates are about 1.3 km away (Kiryat Haim area), so the branch could not be matched."
+  },
+  {
+   "id": "ov1c3a5ba6-c4d6-48",
+   "name": "מילופארם",
+   "problem": "none. No listing found for this name or phone 04-6890616 (04-6 is not a Krayot-area prefix, so the data may be wrong)."
+  },
+  {
+   "id": "n14205709601",
+   "name": "מכבי פארם",
+   "problem": "none. No address. The Maccabi Pharm site is not reachable from this session (host not allowed), so the branch could not be matched."
+  },
+  {
+   "id": "w311633463",
+   "name": "עזרה ראשונה",
+   "problem": "wrong kind: likely a first-aid station (e.g. beach or Magen David Adom), not a pharmacy. No address or name to search."
+  },
+  {
+   "id": "ov8a267eed-4fc7-4c",
+   "name": "פנטגון",
+   "problem": "wrong kind (likely): the only web match for 'פנטגון' in Kiryat Motzkin is a sewage pumping station in a planning document. Not a pharmacy; possibly not a shop at all."
+  },
+  {
+   "id": "ov33df5336-7482-4c",
+   "name": "צומת ספרים - קריית ביאליק",
+   "problem": "wrong kind (bookstore, stored as pharmacy)"
+  },
+  {
+   "id": "ov8bedf44b-f859-46",
+   "name": "קרב מגע קרית אתא",
+   "problem": "wrong kind (krav maga class, stored as pharmacy); address is in Kiryat Ata, not Kiryat Yam"
+  },
+  {
+   "id": "ov451e9836-a1c3-49",
+   "name": "רום סרווויס קריית מוצקין | חדרים לפי שעה",
+   "problem": "wrong kind (rooms by the hour / lodging, stored as pharmacy)"
+  },
+  {
+   "id": "ov137d9b1b-caf3-49",
+   "name": "שופרסל דיל",
+   "problem": "wrong kind (supermarket, stored as pharmacy)"
+  },
+  {
+   "id": "st-supersapir-072",
+   "name": "- קרית ים ת.",
+   "problem": "name is malformed (branch label only, chain name missing). The supersapir.co.il site returned 403, and no branch hours were found."
+  },
+  {
+   "id": "n2380719086",
+   "name": "מחסני להב",
+   "problem": "possibly closed or rebranded: the Lahav chain has a d.co.il review that mentions a former Lahav branch under a new name. No branch in Kiryat Bialik was confirmed, and the place has no address."
+  },
+  {
+   "id": "w291431994",
+   "name": "מחסני להב",
+   "problem": "possibly closed or rebranded: no current branch was confirmed at these coordinates (west Kiryat Motzkin), and the place has no address."
+  },
+  {
+   "id": "w229483849",
+   "name": "מרכז צבר",
+   "problem": "wrong kind: מרכז צבר is a shopping centre or junction area at Derech Akko 140, not a supermarket. A 2024 municipal list shows מאפיית שילת at this address."
+  },
+  {
+   "id": "w295334248",
+   "name": "קואופ",
+   "problem": "possibly closed: no Coop Shop branch on Sderot Moshe Sharett, Kiryat Yam was found in any current source."
+  },
+  {
+   "id": "st-supersapir-264",
+   "name": "קרית ים גאולה זכיין ת.",
+   "problem": "none confirmed: no source confirms a Super Sapir branch at Geula Cohen 4, and the chain site blocked access (403)."
+  },
+  {
+   "id": "ov0e4c9c69-969c-42",
+   "name": "Lupin Patisserie and Chocolaterie",
+   "problem": "none: the shop exists (a Maariv review from Apr 2026 calls it לופן, Kiryat Yam), but no published hours were found."
+  },
+  {
+   "id": "ov55ee2828-2964-4d",
+   "name": "דודו אוטמזגין",
+   "problem": "duplicate or wrong location: same name and address as ov2c689620 (HaHashmonaim 15), but a different phone (04-8733603) and coordinates about 800 m north. No source confirms a second branch."
+  },
+  {
+   "id": "ov1329bf9f-9684-4b",
+   "name": "לחם רפאל - סביניה",
+   "problem": "none confirmed: no listing found for this bakery at Keren HaYesod 64. A 2026 Madlan ad offers a shop at that address for sale, so it may be closed."
+  },
+  {
+   "id": "ovc00ddc5e-a335-43",
+   "name": "מאפיית אריאל-כורדני",
+   "problem": "possibly wrong location: Sderot Yerushalayim 1 and these coordinates are in Kiryat Motzkin, not Kiryat Yam. No Ariel bakery branch was found at this address."
+  },
+  {
+   "id": "ov585fa294-8b2f-4e",
+   "name": "מאפיית שלום הלחם",
+   "problem": "duplicate"
+  },
+  {
+   "id": "ov36e823e1-4551-4a",
+   "name": "קונדיטוריה עידית",
+   "problem": "wrong location"
+  },
+  {
+   "id": "ovf996e528-765c-48",
+   "name": "New Deli Kiryon - ניו דלי קריון",
+   "problem": "closed permanently"
+  },
+  {
+   "id": "ov7eefa522-fd31-49",
+   "name": "דור אלון",
+   "problem": "wrong location"
+  },
+  {
+   "id": "ov35648367-36b2-48",
+   "name": "גרעיני עפולה החמניה",
+   "problem": "closed permanently"
+  },
+  {
+   "id": "ov957844a0-e5a2-4d",
+   "name": "אוסישקין אקספרס-Ussishkin express",
+   "problem": "temporarily closed: own site says the cafe is under renovation («אנחנו בשיפוצים»); the main business is kosher catering and an event hall"
+  },
+  {
+   "id": "ov679e095c-ef2e-46",
+   "name": "ארומטי - חנות קפה בנהריה",
+   "problem": "wrong location: address says Herzl 66, Nahariya, but the coordinates (32.8426,35.0806) are in Kiryat Motzkin"
+  },
+  {
+   "id": "ov2bf9155e-9916-4e",
+   "name": "קפה לנדוור סניף קריון",
+   "problem": "wrong location (minor): official address is Derech Akko 192, Ofer HaKiryon, Kiryat Bialik, not Akko Rd 190 Kiryat Motzkin"
+  },
+  {
+   "id": "ov491a4ed8-070b-45",
+   "name": "קפה קפה • קרית ים הרשמי - כשר",
+   "problem": "wrong location: the branch address is HaIrus 1 (next to the Sonol station), not Irus 5"
+  },
+  {
+   "id": "ov26a30258-e3b3-41",
+   "name": "רשת קפה לנדוור",
+   "problem": "address: sources give Moshe Goshen 1 (Mozart complex), not Moshe Sharett 1"
+  },
+  {
+   "id": "ovaca5f143-18ca-48",
+   "name": "שלה",
+   "problem": "possible wrong location: coordinates are almost identical (about 3 m) to the Landwer record ov26a30258; the listings may also be outdated"
+  },
+  {
+   "id": "ov5cad11b1-f84e-44",
+   "name": "Marina Zakharov",
+   "problem": "possibly wrong kind: home or order-only cake maker with no storefront; street address has no house number"
+  },
+  {
+   "id": "ov75e5d8d4-caca-4a",
+   "name": "בגטים סנדוויץ בר",
+   "problem": "possibly closed permanently or renamed: no trace of this business at this address"
+  },
+  {
+   "id": "ov0cf6e0b0-132f-4d",
+   "name": "מאמא שניצל",
+   "problem": "duplicate: same name, address and phone as ovc5c01431-e407-49; own site gives the address as Sderot Yerushalayim 50 (Sonol complex)"
+  },
+  {
+   "id": "ovc5c01431-e407-49",
+   "name": "מאמא שניצל",
+   "problem": "duplicate of ov0cf6e0b0-132f-4d (same name, address and phone; coordinates differ by about 200 m)"
+  },
+  {
+   "id": "ovef5c8358-7831-47",
+   "name": "ניתא's",
+   "problem": "possibly wrong kind or closed: the address shows a grocery store under another name"
+  },
+  {
+   "id": "ov00304f52-5463-44",
+   "name": "שיפודי לה פמיליה",
+   "problem": "address missing a house number: sources give Sderot Weizmann 10"
+  },
+  {
+   "id": "ov791ac739-16f1-45",
+   "name": "LIAV Mizrahi Boutique Pâtisserie",
+   "problem": "none currently; Health Ministry issued a temporary closure order in May 2024 (HKN), but the business has posted since"
+  },
+  {
+   "id": "ove88a5223-fc23-49",
+   "name": "עוגצפת- מירי רבינוביץ",
+   "problem": "wrong kind: it is a cake-decorating / baking supplies store with workshops, not a pastry shop"
+  },
+  {
+   "id": "ov908ec3c0-f3bf-4a",
+   "name": "Furman's Italian Pizza",
+   "problem": "closed permanently"
+  },
+  {
+   "id": "ov7b50aea8-1cff-4c",
+   "name": "Historical Panorama",
+   "problem": "wrong kind (probably not a restaurant; unclear what it is)"
+  },
+  {
+   "id": "ovcbd0ab68-2123-4c",
+   "name": "Pita Montana Krayot - פיתה מונטנה קריות",
+   "problem": "duplicate of ov4c0ead4f-518e-48 (Pita Montana, Irus 1)"
+  },
+  {
+   "id": "ov0596faf3-900a-45",
+   "name": "Ruben קריון - מהדרין",
+   "problem": "wrong location (minor): chain site gives address Derech Akko 192 (Kiryon mall), not 172; old website URL /branches/kiryon returns 404"
+  },
+  {
+   "id": "ovc01fc270-3d46-49",
+   "name": "Tamar Gardens",
+   "problem": "possibly wrong location (may be Gani Tamra restaurant in Tamra misplaced); unverified"
+  },
+  {
+   "id": "ovc9e0046e-ba36-46",
+   "name": "איטליז טוב ביטון-קריית ים",
+   "problem": "wrong kind (butcher shop, not a restaurant)"
+  },
+  {
+   "id": "ovfb9886ff-9099-47",
+   "name": "בייקרס פיצה",
+   "problem": "wrong location (address city: Ahi Eilat 19 is in Kiryat Haim, Haifa, not Kiryat Motzkin)"
+  },
+  {
+   "id": "ovd8508704-222b-47",
+   "name": "בר טעמים",
+   "problem": "none (address may be Moshe Sharet 9 rather than 4)"
+  },
+  {
+   "id": "ovc0f7cc43-a1c1-4e",
+   "name": "ג'פניקה קריון",
+   "problem": "closed permanently (likely: not on the chain's official branch list)"
+  },
+  {
+   "id": "ovbe53e6cf-71aa-43",
+   "name": "גפניקה",
+   "problem": "name misspelled (should be ג'פניקה קרית מוצקין). Chain address is Goshen 92, about 270 m from the stored point."
+  },
+  {
+   "id": "ovf885fc5c-4e39-49",
+   "name": "הבראה - קליניקה לרפואה סינית בצפון",
+   "problem": "wrong kind (Chinese medicine clinic, not a restaurant)"
+  },
+  {
+   "id": "ov7bf779fa-42e7-40",
+   "name": "ולרי הקוסם",
+   "problem": "wrong kind (likely a magician/entertainer, not a restaurant)"
+  },
+  {
+   "id": "ov8319318f-8d94-49",
+   "name": "חוּמוּס  מוֹיְשָׁלֶה - קדיש לוז 8 ק. מוצקין",
+   "problem": "possible duplicate (easy.co.il also lists 'חומוסמוסה' at the same address)"
+  },
+  {
+   "id": "ov81f7d029-26fd-42",
+   "name": "חומוס גלעד",
+   "problem": "none (some directories give the address as Weizmann 24)"
+  },
+  {
+   "id": "ov34530c25-e5c4-4e",
+   "name": "סטקיית טיב הבשר",
+   "problem": "wrong kind? at the same address b144 lists it as a butcher shop (אטליז), not a restaurant"
+  },
+  {
+   "id": "ov8ce42839-3eaf-40",
+   "name": "פיצה fix קריית ים",
+   "problem": "possible wrong location: b144 gives Ilanot 2, our data says Ilanot 7"
+  },
+  {
+   "id": "ov631fd08f-fc61-4f",
+   "name": "רפאלו",
+   "problem": "wrong location (the address names city Akko, but the coordinates are in Kiryat Bialik); possibly closed, since its rest.co.il listing is gone"
+  },
+  {
+   "id": "ovd7c83a58-81d7-46",
+   "name": "Bareket",
+   "problem": "possible wrong location (the coordinates may not match the Kiryat Motzkin address)"
+  },
+  {
+   "id": "ov734f5564-4910-4f",
+   "name": "Etty Amar Nails",
+   "problem": "duplicate"
+  },
+  {
+   "id": "ovb84f6e83-81c5-4a",
+   "name": "Etty Amar Nails",
+   "problem": "duplicate"
+  },
+  {
+   "id": "ovd4aaa382-6555-4f",
+   "name": "Kfir raz כפיר רז עיצוב שיער",
+   "problem": "wrong location"
+  },
+  {
+   "id": "ov0e2e0dc3-d1cc-4e",
+   "name": "Lidia Lashes DALI beauty botique",
+   "problem": "wrong location"
+  },
+  {
+   "id": "ov71810e3c-5ba8-46",
+   "name": "Sheli Twizer",
+   "problem": "duplicate (same name, address and phone as ove45b54ee-78fb-4d)"
+  },
+  {
+   "id": "ove45b54ee-78fb-4d",
+   "name": "Sheli Twizer",
+   "problem": "duplicate (same name, address and phone as ov71810e3c-5ba8-46; its point is about 270 m from the other one)"
+  },
+  {
+   "id": "ov744f59cf-a700-48",
+   "name": "Салон Анна",
+   "problem": "possible wrong location: the address says Haifa (חיפה), but the coordinates 32.854,35.077 are in the Krayot (Kiryat Yam / Kiryat Motzkin area), not Haifa city"
+  },
+  {
+   "id": "ovf804f65c-21a6-42",
+   "name": "אפרת הדר- פדיקור רפואי טיפולי שיקומי",
+   "problem": "duplicate (same name, address and phone as ovb1712529-dba1-41)"
+  },
+  {
+   "id": "ovb1712529-dba1-41",
+   "name": "אפרת הדר- פדיקור רפואי טיפולי שיקומי",
+   "problem": "duplicate (same name, address and phone as ovf804f65c-21a6-42)"
+  },
+  {
+   "id": "ove14efbb3-4b4f-47",
+   "name": "קארין כהן קוסמטיקאית קלינית",
+   "problem": "duplicate"
+  },
+  {
+   "id": "ov5f8543c9-ad02-41",
+   "name": "קארין כהן קוסמטיקאית קלינית",
+   "problem": "duplicate"
+  },
+  {
+   "id": "ov2cb22047-c729-45",
+   "name": "מחסני מזרונים אונליין",
+   "problem": "wrong kind"
+  },
+  {
+   "id": "ovfa2c8389-20b1-4c",
+   "name": "000",
+   "problem": "none (name '000' looks like a placeholder; shop website returned HTTP 520)"
+  },
+  {
+   "id": "ov6e5c44bd-8368-4e",
+   "name": "American Eagle Outfitters",
+   "problem": "wrong location label: address says Kiryat Ata but store is in Kiryon mall, Kiryat Bialik"
+  },
+  {
+   "id": "ov4226f138-ad3a-4f",
+   "name": "CastroMen Kiryon - קסטרומן קריון",
+   "problem": "none (branch now listed by chain as combined women/men/kids store 'קריון - נשים, גברים וילדים')"
+  },
+  {
+   "id": "ov027cde00-37f2-48",
+   "name": "אופנה לנשים שמבינות עניין - Shirley",
+   "problem": "none (address mixes Kiryat Motzkin and Kiryat Bialik)"
+  },
+  {
+   "id": "ov67c0ebad-cec4-49",
+   "name": "אופנת Reach בגדי נשים",
+   "problem": "possible wrong location: coords 32.83453 are ~600 m south of Ben Gurion 84 (Rabmad) where similar entries sit at 32.8403"
+  },
+  {
+   "id": "ovfb0ce29b-72e0-40",
+   "name": "באבלס - סניף קניון הקריון",
+   "problem": "possibly closed permanently: Kiryon branch not on chain's current branch list"
+  },
+  {
+   "id": "ovb8a02dc9-bff4-4f",
+   "name": "Smashbox",
+   "problem": "wrong website (sabon.co.il, now redirects to golfco.co.il/sabon, not Smashbox); may be closed"
+  },
+  {
+   "id": "ov26da3647-8f79-4e",
+   "name": "טליה קליניקה לאסטטיקה וקוסמטיקה רפואית",
+   "problem": "wrong kind of business (aesthetic clinic, appointment only, not a cosmetics shop)"
+  },
+  {
+   "id": "ovf5d0c85f-cbe8-48",
+   "name": "מרינה קולג' מרכז שייוק למקצועת היופי",
+   "problem": "wrong kind of business (beauty training college / marketing centre, not a cosmetics shop)"
+  },
+  {
+   "id": "ov0f4a6025-39fb-45",
+   "name": "סטלה קוסמטיקס",
+   "problem": "wrong kind of business (cosmetics clinic/institute, not a shop)"
+  },
+  {
+   "id": "ov2d932c5b-5a1d-46",
+   "name": "Smt אלקטרוניקה",
+   "problem": "messy address field (mixes two addresses and a second branch in Nahariya); website is a Wolt page (delivery hours only)"
+  },
+  {
+   "id": "ov3f9793d3-6115-43",
+   "name": "Giftou-דפוס שילוט מיתוג מתנות וממלכת הבלונים והפרחים",
+   "problem": "wrong website (did.li short link redirects to a zpi.co.il product page, a photo block, not the business site)"
+  },
+  {
+   "id": "ov8d7a6228-36ee-4f",
+   "name": "LAFOR",
+   "problem": "wrong location"
+  },
+  {
+   "id": "ovf7729448-dee0-44",
+   "name": "GMT - Advanced Financial Services",
+   "problem": "duplicate"
+  },
+  {
+   "id": "ov66fd66c8-52da-4e",
+   "name": "GMT - Global Money Transfers | Advanced Financial Services",
+   "problem": "duplicate"
+  },
+  {
+   "id": "ove0d04ffa-88b6-40",
+   "name": "MoneyGram",
+   "problem": "duplicate"
+  },
+  {
+   "id": "ov2c6631df-bfff-43",
+   "name": "אופטיקה ברכס- בבעלות איתי שלום",
+   "problem": "wrong location"
+  },
+  {
+   "id": "ovebe74fb9-a21e-44",
+   "name": "Shoofra | שופרא",
+   "problem": "possibly closed permanently: the chain's store list has no Kiryat Bialik branch"
+  },
+  {
+   "id": "ovc8bfd4da-eca0-4d",
+   "name": "Coffeeshop Motzkin",
+   "problem": "wrong website: itamar-medical.com belongs to an unrelated medical device company"
+  },
+  {
+   "id": "ovea1ec38d-0659-4a",
+   "name": "הפנינג טויס קריון",
+   "problem": "wrong website: fliz.co.il is an unrelated artists' gallery in Merom Golan"
+  }
+ ]
+}

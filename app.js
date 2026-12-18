@@ -117,7 +117,8 @@ const ohCache = new Map();
 function parseHours(v, lat, lon) {
   const key = v + '|' + lat.toFixed(1) + lon.toFixed(1);
   if (ohCache.has(key)) return ohCache.get(key);
-  const nom = { lat, lon, address: { country_code: 'il', state: '' } };
+  // opening_hours.js reads the coordinates only as strings: numbers leave sunset at a fixed 18:00.
+  const nom = { lat: String(lat), lon: String(lon), address: { country_code: 'il', state: '' } };
   const opt = { mode: 0, tag_key: 'opening_hours' };
   let oh = null;
   const v2 = normalizeHours(v);
@@ -1889,6 +1890,7 @@ function accSignedHTML(a) {
   if (ACCUI.mode === 'newpass') {
     h += `<form id="accPassForm" data-mode="newpass"><p class="acc-title">${esc(t('accNewPassT'))}</p>${accField('accPass', 'password', t('accPassNew'), 'new-password', 'minlength="8" dir="ltr"')}<button type="submit" class="walk">${esc(t('accSave'))}</button></form>`;
   }
+  if (a.admin) { h += `<button type="button" class="walk" data-dash-open>🕒 ${esc(t('dashTitle'))}</button>`; }
   if (a.superadmin) {
     const opt = (v, k) => `<option value="${v}">${esc(t(k))}</option>`;
     h += `<div class="acc-staff"><p class="acc-title">${esc(t('admStaff'))}</p><ul id="staffList" class="acc-staff-list"><li>…</li></ul>
@@ -1983,6 +1985,7 @@ function editFormHTML(it) {
     ${field('admName', 'admEditName', ed.name || tg.name, 'maxlength="80" dir="auto"')}
     <label class="adm-field"><span>${esc(t('addTypeL'))}</span><select id="admCat">${cats}</select></label>
     ${field('admHours', 'admEditHours', ed.opening_hours || tg.opening_hours, `maxlength="200" dir="ltr" placeholder="${esc(t('fixPh'))}"`)}
+    <button type="button" class="adm-btn hp-open" data-hp-field>🕒 ${esc(t('hpOpen'))}</button>
     ${field('admPhone', 'admEditPhone', ed.phone || tg.phone || tg['contact:phone'], 'maxlength="30" dir="ltr" inputmode="tel"')}
     ${field('admSite', 'admEditSite', ed.website || tg.website || tg['contact:website'], 'maxlength="300" dir="ltr" inputmode="url" placeholder="https://"')}
     ${dietSelect('admKosher', 'dietKosherL', KOSHER_SET, 'kosher_', ed.kosher)}${dietSelect('admVeg', 'dietVegL', VEG_SET, 'veg_', ed.veg)}
@@ -2076,6 +2079,264 @@ async function adminAction(act, id) {
   } catch (err) { notify(errKey(err), 'err'); }
   refresh();
 }
+// ---------- staff hours picker: days and times instead of typing OSM syntax (hours.js holds the model) ----------
+const HP = { week: null, onSave: null };
+const HP_MODES = ['open', 'closed', '24'];
+// The picker week for an hours string: null when there is none or it is more than the picker can show.
+function hpWeekOf(value) {
+  const v = normalizeUserHours(value);
+  if (!v) { return null; }
+  return Hours.fromOH(parseHours(v, 32, 35), (s) => parseHours(s, 32, 35));
+}
+const hpDayName = (i) => fmtDay(new Date(2026, 10, 8 + i));        // 8 Nov 2026 is a Sunday
+const hpTime = (m) => Hours.fmt(m % Hours.DAY);                     // 24:00 is shown as 00:00 (midnight)
+function hpRangeHTML(i, j, [a, b]) {
+  const inp = (k, v) => `<input type="time" step="300" required value="${hpTime(v)}" data-hp-t="${i},${j},${k}" aria-label="${esc(hpDayName(i) + ' ' + t(k ? 'hpTo' : 'hpFrom'))}">`;
+  const del = j ? `<button type="button" class="hp-x" data-hp-del="${i}" aria-label="${esc(t('hpDelBreak'))}">×</button>` : '';
+  return `<span class="hp-range">${inp(0, a)}<span aria-hidden="true">–</span>${inp(1, b)}${del}</span>`;
+}
+function hpDayHTML(i) {
+  const d = HP.week[i];
+  const opts = HP_MODES.map((m) => `<option value="${m}"${d.m === m ? ' selected' : ''}>${esc(t('hpMode_' + m))}</option>`).join('');
+  let ranges = '';
+  if (d.m === 'open') {
+    ranges = d.r.map((r, j) => hpRangeHTML(i, j, r)).join('');
+    if (d.r.length < Hours.MAX_RANGES) { ranges += `<button type="button" class="hp-add" data-hp-add="${i}">${esc(t('hpAddBreak'))}</button>`; }
+  }
+  const copy = i < 6 ? `<button type="button" class="hp-copy" data-hp-copy="${i}" title="${esc(t('hpCopyNext'))}" aria-label="${esc(t('hpCopyNext'))}">↓</button>` : '';
+  return `<div class="hp-day" data-hp-day="${i}"><span class="hp-dn">${esc(hpDayName(i))}</span>
+    <select data-hp-mode="${i}" aria-label="${esc(hpDayName(i))}">${opts}</select>${copy}<div class="hp-ranges" dir="ltr">${ranges}</div></div>`;
+}
+function hpRender() {
+  $('#hpDays').innerHTML = HP.week.map((_, i) => hpDayHTML(i)).join('');
+  hpPreview();
+}
+function hpRenderDay(day) {
+  const i = Number(day);                                            // from a data attribute: a string
+  const el = document.querySelector(`[data-hp-day="${i}"]`);
+  if (el) { el.outerHTML = hpDayHTML(i); }
+  hpPreview();
+}
+// The hours string being built, or the first day that cannot be saved.
+function hpPreview() {
+  const bad = Hours.weekError(HP.week);
+  $('#hpErr').textContent = bad ? `${hpDayName(bad.day)}: ${t(bad.key)}` : '';
+  $('#hpOut').textContent = bad ? '' : Hours.toOSM(HP.week);
+  $('#hpOk').disabled = !!bad;
+  document.querySelectorAll('.hp-day').forEach((el) => el.classList.toggle('bad', !!bad && Number(el.dataset.hpDay) === bad.day));
+}
+// Opens the picker on `value` (an hours string, may be empty); onSave gets the new string.
+function openHoursPicker(title, value, onSave) {
+  const dlg = $('#hpDlg');
+  if (!dlg || !ACC?.admin) { return; }
+  const week = value ? hpWeekOf(value) : null;
+  HP.week = week || Hours.PRESETS.il();
+  HP.onSave = onSave;
+  $('#hpT').textContent = title;
+  $('#hpSub').textContent = t(value && !week ? 'hpComplex' : 'hpHint');
+  $('#hpSub').classList.toggle('warn', !!value && !week);
+  $('#hpQuick').innerHTML = ['il', 'allDay', 'sunAll', 'sunWeek'].map((k) => `<button type="button" class="adm-btn" data-hp-preset="${k}">${esc(t('hpPreset_' + k))}</button>`).join('');
+  $('#hpOk').textContent = t('accSave'); $('#hpCancel').textContent = t('addCancel');
+  hpRender();
+  dlg.showModal(); dlg.scrollTop = 0;
+}
+const HP_PRESETS = {
+  il: () => Hours.PRESETS.il(),
+  allDay: () => Hours.PRESETS.allDay(),
+  sunAll: (w) => w.map(() => Hours.copyDay(w[0])),
+  sunWeek: (w) => w.map((d, i) => (i >= 1 && i <= 4 ? Hours.copyDay(w[0]) : d)),
+};
+// What each picker button does, by its data attribute.
+const HP_ACTS = {
+  hpPreset: (v) => { HP.week = HP_PRESETS[v](HP.week); hpRender(); },
+  hpAdd: (v) => {
+    const d = HP.week[Number(v)], last = d.r.at(-1);
+    // A break: the day's range is split, the second part starting an hour after the first ends.
+    d.r.push(last ? [(last[1] + 60) % Hours.DAY, (last[1] + 240) % Hours.DAY] : [480, 1200]);
+    hpRenderDay(v);
+  },
+  hpDel: (v) => { HP.week[Number(v)].r.splice(1); hpRenderDay(v); },
+  hpCopy: (v) => { const i = Number(v); HP.week[i + 1] = Hours.copyDay(HP.week[i]); hpRenderDay(i + 1); },
+};
+function hpSave(dlg) {
+  if (Hours.weekError(HP.week)) { hpPreview(); return; }
+  const value = Hours.toOSM(HP.week), done = HP.onSave;
+  dlg.close();
+  if (done) { background(Promise.resolve().then(() => done(value))); }
+}
+function hpClick(e) {
+  const dlg = $('#hpDlg');
+  if (e.target === dlg || e.target.closest('[data-hp-close]')) { dlg.close(); return; }
+  const btn = e.target.closest('button');
+  if (!btn) { return; }
+  if (btn.id === 'hpOk') { hpSave(dlg); return; }
+  const act = Object.keys(HP_ACTS).find((k) => btn.dataset[k] !== undefined);
+  if (act) { HP_ACTS[act](btn.dataset[act]); }
+}
+function hpChange(e) {
+  const el = e.target;
+  if (el.dataset.hpMode) {
+    const d = HP.week[Number(el.dataset.hpMode)];
+    d.m = el.value;
+    if (d.m === 'open' && !d.r.length) { d.r = [[480, 1200]]; }
+    hpRenderDay(el.dataset.hpMode); return;
+  }
+  if (el.dataset.hpT) {
+    const [i, j, k] = el.dataset.hpT.split(',').map(Number);
+    const v = Hours.parseTime(el.value);
+    HP.week[i].r[j][k] = v;
+    hpPreview();
+  }
+}
+function initHoursPicker() {
+  const dlg = $('#hpDlg');
+  if (!dlg) { return; }
+  dlg.addEventListener('click', hpClick);
+  dlg.addEventListener('change', hpChange);
+  // Times also while they are being picked, so the preview follows the wheel; a mode only on change (it re-renders the day).
+  dlg.addEventListener('input', (e) => { if (e.target.dataset.hpT) { hpChange(e); } });
+}
+
+// ---------- staff hours dashboard: every place in the map view, filter, set hours one by one or for many at once ----------
+const DASH = { noHours: true, cat: 'all', q: '', sel: new Set(), busy: false };
+const DASH_MAX = 150;
+// Saves staff hours for one place. The other fields of its staff edit are sent as they are: an upsert writes every
+// column, so leaving them out would clear them.
+async function saveStaffHours(it, value) {
+  const own = it.base?.tags || it.tags, ed = EDIT.get(it.id) || {};
+  const row = { shop_id: it.id, lat: it.lat, lon: it.lon };
+  for (const k of EDIT_FIELDS) { row[k] = ed[k] ?? null; }
+  row.opening_hours = value === own.opening_hours ? null : value;
+  if (EDIT_FIELDS.some((k) => row[k])) {
+    EDIT.set(it.id, editEntry(row, await DB.admin.editShop(row)));
+  } else {
+    if (EDIT.has(it.id)) { await DB.admin.clearEdit(it.id); }
+    EDIT.delete(it.id);
+  }
+  markLocalEdit(it.id); applyCommunity(it);
+}
+function dashMatch(it, q) {
+  if (DASH.noHours && it.tags.opening_hours) { return false; }
+  if (DASH.cat !== 'all' && it.cat !== DASH.cat) { return false; }
+  return !q || SEARCH_KEYS.some((k) => (it.tags[k] || '').toLowerCase().includes(q));
+}
+function dashItems() {
+  const q = DASH.q.trim().toLowerCase();
+  return S.view.filter((it) => dashMatch(it, q)).sort((a, b) => a.d - b.d);
+}
+function dashRowHTML(it) {
+  const tg = it.tags;
+  const type = I18N[S.lang].types[typeKey(tg)] || '';
+  const addr = [tg['addr:street'], tg['addr:housenumber']].filter(Boolean).join(' ');
+  const hours = tg.opening_hours ? `<span dir="ltr">${esc(tg.opening_hours)}</span>` : `<span class="dash-none">${esc(t('dashNoHours'))}</span>`;
+  const id = esc(it.id);
+  return `<li class="dash-row"><input type="checkbox" data-dash-sel="${id}"${DASH.sel.has(it.id) ? ' checked' : ''} aria-label="${esc(nameOf(it))}">
+    <div class="dash-info"><button type="button" class="linkbtn dash-name" data-dash-go="${id}" dir="auto">${esc(nameOf(it))}</button>
+    <small>${esc([type, addr].filter(Boolean).join(' · '))}</small><small class="dash-h">${hours}</small></div>
+    <button type="button" class="adm-btn" data-dash-hours="${id}">${esc(t('dashSet'))}</button></li>`;
+}
+function dashRender() {
+  const all = dashItems();
+  // Places that left the view or the filter are no longer selected.
+  const ids = new Set(all.map((it) => it.id));
+  for (const id of DASH.sel) { if (!ids.has(id)) { DASH.sel.delete(id); } }
+  const shown = all.slice(0, DASH_MAX);
+  const countKey = all.length > DASH_MAX ? 'dashCountMore' : 'dashCount';
+  $('#dashCount').textContent = map.getZoom() >= 10 ? t(countKey, { n: all.length, m: DASH_MAX }) : t('zoomIn');
+  $('#dashList').innerHTML = shown.map(dashRowHTML).join('');
+  dashCounters(shown);
+}
+function dashCounters(shown) {
+  $('#dashAll').checked = shown.length > 0 && shown.every((it) => DASH.sel.has(it.id));
+  $('#dashBulk').textContent = t('dashBulk', { n: DASH.sel.size });
+  $('#dashBulk').disabled = !DASH.sel.size || DASH.busy;
+}
+function openDashboard() {
+  const dlg = $('#dashDlg');
+  if (!dlg || !ACC?.admin) { return; }
+  $('#accPop').hidden = true; $('#accBtn')?.setAttribute(ARIA_EXPANDED, 'false');
+  $('#dashT').textContent = t('dashTitle');
+  $('#dashHint').textContent = t('dashHint');
+  $('#dashNoHoursL').textContent = t('dashOnlyNoHours');
+  $('#dashAllL').textContent = t('dashSelAll');
+  $('#dashQ').placeholder = t('dashSearch');
+  setAriaLabel($('#dashQ'), t('dashSearch')); setAriaLabel($('#dashCat'), t('addTypeL'));
+  $('#dashCat').innerHTML = Object.entries(I18N[S.lang].cats).map(([k, v]) => `<option value="${k}"${k === DASH.cat ? ' selected' : ''}>${esc(v)}</option>`).join('');
+  $('#dashNoHours').checked = DASH.noHours;
+  $('#dashOut').textContent = ''; $('#dashOut').className = 'ad-out';
+  dashRender();
+  dlg.showModal(); dlg.scrollTop = 0;
+  track('admin', 'dashboard');
+}
+function dashOut(text, cls = '') { const o = $('#dashOut'); o.textContent = text; o.className = 'ad-out ' + cls; }
+// Saves the same hours for every place in `items`, one after another, showing the progress.
+async function dashSave(items, value) {
+  DASH.busy = true; dashRender();
+  let ok = 0, failed = 0;
+  for (const it of items) {
+    try { await saveStaffHours(it, value); ok++; DASH.sel.delete(it.id); }
+    catch (err) { failed++; console.error('hours', it.id, err); }
+    dashOut(t('dashProgress', { n: ok + failed, m: items.length }));
+  }
+  DASH.busy = false;
+  track('admin', 'dash-hours');
+  dashOut(failed ? t('dashSavedErr', { n: ok, f: failed }) : t('dashSaved', { n: ok }), failed ? 'bad' : 'ok');
+  refresh(); dashRender();
+}
+const dashFind = (id) => S.view.find((x) => x.id === id);
+// What each dashboard button does, by its data attribute (the place id) or id.
+const DASH_ACTS = {
+  dashHours: (id) => {
+    const it = dashFind(id);
+    if (it && !DASH.busy) { openHoursPicker(nameOf(it), it.tags.opening_hours, (v) => dashSave([it], v)); }
+  },
+  dashGo: (id) => {
+    const it = dashFind(id);
+    if (it) { $('#dashDlg').close(); map.panTo([it.lat, it.lon]); select(it.id, true); }
+  },
+};
+function dashBulk() {
+  if (!DASH.sel.size || DASH.busy) { return; }
+  const items = [...DASH.sel].map(dashFind).filter(Boolean);
+  openHoursPicker(t('dashBulkTitle', { n: items.length }), '', (v) => dashSave(items, v));
+}
+function dashClick(e) {
+  const dlg = $('#dashDlg');
+  if (e.target === dlg || e.target.closest('[data-dash-close]')) { dlg.close(); return; }
+  if (e.target.closest('#dashBulk')) { dashBulk(); return; }
+  const btn = e.target.closest('button');
+  const act = btn && Object.keys(DASH_ACTS).find((k) => btn.dataset[k] !== undefined);
+  if (act) { DASH_ACTS[act](btn.dataset[act]); }
+}
+// Filter controls: what each one sets.
+const DASH_FILTERS = {
+  dashNoHours: (el) => { DASH.noHours = el.checked; },
+  dashCat: (el) => { DASH.cat = el.value; },
+  dashQ: (el) => { DASH.q = el.value; },
+  dashAll: (el) => {
+    for (const it of dashItems().slice(0, DASH_MAX)) { if (el.checked) { DASH.sel.add(it.id); } else { DASH.sel.delete(it.id); } }
+  },
+};
+function dashChange(e) {
+  const el = e.target;
+  if (el.dataset.dashSel) {
+    // Only the counters change: re-rendering the list here would move it under the finger.
+    if (el.checked) { DASH.sel.add(el.dataset.dashSel); } else { DASH.sel.delete(el.dataset.dashSel); }
+    dashCounters(dashItems().slice(0, DASH_MAX));
+    return;
+  }
+  const set = DASH_FILTERS[el.id];
+  if (set) { set(el); dashRender(); }
+}
+function initDashboard() {
+  const dlg = $('#dashDlg');
+  if (!dlg) { return; }
+  dlg.addEventListener('click', dashClick);
+  dlg.addEventListener('change', dashChange);
+  $('#dashQ').addEventListener('input', dashChange);
+  document.addEventListener('click', (e) => { if (e.target.closest('[data-dash-open]')) { openDashboard(); } });
+}
+
 async function pkClear(id) {
   if (!ACC?.admin) { return; }
   try { await DB.admin.clearParking(id); PK.delete(id); map.closePopup(); notify('admDone'); background(drawParking()); }
@@ -2196,6 +2457,8 @@ async function init() {
   initAdForm();
   initInstallHint();
   initAbout();
+  initHoursPicker();
+  initDashboard();
   document.addEventListener('click', (e) => { if (e.target.closest('[data-ad-close]')) { try { sessionStorage.setItem('adClosed', '1'); } catch {} renderAdBanner(); setSheet(sheet().dataset.state); } });
   initShade();
   initLayers();
@@ -2262,6 +2525,11 @@ async function init() {
     if (e.target.closest('a')) return;
     const adm = e.target.closest('[data-adm]');
     if (adm) { background(adminAction(adm.dataset.adm, adm.dataset.admId)); return; }
+    if (e.target.closest('[data-hp-field]')) {
+      const it = S.view.find((x) => x.id === ADM.edit);
+      if (it) { openHoursPicker(nameOf(it), $('#admHours')?.value, (v) => { const f = $('#admHours'); if (f) { f.value = v; } }); }
+      return;
+    }
     if (e.target.closest('.adm-edit')) { return; }
     const fo = e.target.closest('[data-fix-open]');
     if (fo) {

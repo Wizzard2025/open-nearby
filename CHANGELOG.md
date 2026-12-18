@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.0 — 2026-12-18
+
+Staff set opening hours by picking days and times, for many places at once.
+
+- Staff pick hours instead of typing them: for each day «open» with from–to times, «closed» or «24 hours», an optional break, «copy to the next day», and ready-made weeks (Sun–Thu 8–20 + Fri 8–14, 24/7, every day like Sunday, Mon–Thu like Sunday). A time «to» earlier than «from» means open past midnight. The app writes the OpenStreetMap hours line itself and shows it. The picker opens from the hours field of the staff edit form; existing hours are read into it when they fit (not hours tied to sunset or seasons — those get a warning).
+- An «Hours dashboard» for staff (account menu): every place in the visible part of the map, with «only without hours», category and name search. Set hours for one place, or tick several (or all shown) and give them the same hours in one go, with a progress count. Tapping a name shows the place on the map. Other staff edits of a place (name, phone, kashrut…) are kept.
+- Fix: hours tied to sunset (for example «24/6», which closes for Shabbat) used a fixed 18:00 sunset. They now use the real sunset at the place: on Friday such places close up to about 1½ hours earlier in winter and up to 2 hours later in summer than the app showed before, as they really do.
+
 ## 1.8.1 — 2026-12-18
 
 Staff mark places from anywhere; messages follow the language.

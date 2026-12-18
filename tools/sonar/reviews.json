@@ -7,6 +7,12 @@
       "file": "app.js",
       "line": "background(init());",
       "why": "Not applicable: app.js is a classic <script>, where top-level await is a syntax error. The promise is handled by background(), which logs failures."
+    },
+    {
+      "rule": "javascript:S9382",
+      "file": "app.js",
+      "line": "try { await saveStaffHours(it, value); ok++; DASH.sel.delete(it.id); }",
+      "why": "Sequential on purpose: the staff dashboard saves one place at a time so the progress count is true after each save, one failed place does not abort or race the others, and a batch of up to 150 upserts does not hit the database at once."
     }
   ]
 }

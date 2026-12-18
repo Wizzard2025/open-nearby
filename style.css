@@ -606,3 +606,45 @@ body.kbopen .addpanel .add-hint { display: none; }
 @media (max-width: 859px) {
   body.mappop #sheet { transform: translateY(100%); }
 }
+
+/* ---------- staff hours picker and hours dashboard (1.9.0) ---------- */
+.hpdlg { width: min(520px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 16px; overflow-y: auto; }
+.hpdlg .ad-hint.warn { color: inherit; background: color-mix(in srgb, #f2a93b 22%, transparent); padding: 8px 10px; border-radius: 10px; }
+.hp-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.hp-day { display: grid; grid-template-columns: 4.2em minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+.hp-day.bad { background: color-mix(in srgb, var(--closed) 10%, transparent); }
+.hp-dn { font-weight: 700; }
+.hp-day select { min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2, var(--bg)); color: var(--ink); font: inherit; padding: 0 8px; }
+.hp-copy { min-width: 40px; min-height: 40px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 1rem; cursor: pointer; }
+.hp-ranges { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+.hp-ranges:empty { display: none; }
+.hp-range { display: flex; flex: 1 1 100%; align-items: center; gap: 4px; min-width: 0; }
+.hpdlg .hp-range input { flex: 1 1 0; width: auto; min-width: 0; min-height: 40px; padding: 4px 6px; font-size: 1rem; }
+.hp-x { flex: none; min-width: 32px; min-height: 32px; border: 0; border-radius: 999px; background: var(--surface-2, var(--bg)); color: var(--closed); font-size: 1.1rem; cursor: pointer; }
+.hp-add { min-height: 36px; border: 1px dashed var(--muted); border-radius: 999px; background: none; color: var(--ink); padding: 0 12px; cursor: pointer; }
+.hp-out { margin: 10px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--surface-2, var(--bg)); font: 0.85rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+.hp-out:empty { display: none; }
+.hpdlg #hpOk:disabled { opacity: 0.5; cursor: not-allowed; }
+.dashdlg { width: min(640px, calc(100vw - 16px)); height: calc(100dvh - 16px); max-height: calc(100dvh - 16px); padding: 16px; display: none; flex-direction: column; overflow: hidden; }
+.dashdlg[open] { display: flex; }
+.dash-filters, .dash-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.dash-filters select, .dash-filters input[type="search"] { min-height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; padding: 0 10px; }
+.dash-filters input[type="search"] { flex: 1 1 160px; min-width: 0; }
+.addlg label.dash-chk { display: inline-flex; align-items: center; gap: 6px; margin: 0; min-height: 40px; cursor: pointer; }
+.addlg .dash-chk input { width: 20px; height: 20px; }
+.dash-bar .gobtn:disabled { opacity: 0.5; cursor: not-allowed; }
+.dash-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.dash-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px 2px; border-bottom: 1px solid var(--line); }
+.dash-row input[type="checkbox"] { width: 22px; height: 22px; }
+.dash-info { display: grid; gap: 2px; min-width: 0; }
+.dash-info small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-name { min-height: 28px; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.dash-none { color: var(--muted); font-style: italic; }
+.hp-open { justify-self: start; }
+/* On the narrowest phones the clock icon would cut off a 12-hour time; a tap anywhere on the field opens the picker. */
+@media (max-width: 359px) {
+  .hpdlg .hp-range input { padding: 4px; }
+  .hpdlg .hp-range input::-webkit-calendar-picker-indicator { display: none; }
+}
+.dashdlg output { display: block; }
+.dashdlg output.ad-hint { margin: 0 0 8px; }

@@ -1,0 +1,25 @@
+Copyright (c) 2026 Wizzard2025. All rights reserved.
+
+This repository and the website «בטוח? פתוח!» (betahopen.app) — its source code, design,
+texts, translations, logo and name — are proprietary. The place data is not: see below.
+
+No licence is granted. Without prior written permission from the copyright holder you may
+not copy, modify, publish, distribute, sublicense, sell, host or otherwise use any part of
+this repository or the website, in whole or in part, including to train or build other
+products or services. Viewing the code on GitHub or the website in a browser does not grant
+any of these rights.
+
+Third-party material keeps its own licence and is not covered by the notice above:
+
+  * vendor/opening_hours.js — opening_hours.js library, under its own licence (LGPL-3.0).
+  * vendor/suncalc.js — SunCalc library, under its own licence (BSD-2-Clause).
+  * vendor/mapbox-gl-rtl-text.js — RTL text plugin, under its own licence (BSD-2-Clause).
+  * Libraries loaded from CDNs (MapLibre GL JS, supabase-js) and the GoatCounter visit
+    counter script — under their own licences.
+  * The Rubik font, served by Google Fonts — SIL Open Font License 1.1.
+  * The place database in data/ and the places the website shows are built from
+    OpenStreetMap contributors' data and are available under the Open Database License
+    (ODbL 1.0), as that licence requires; they also include data from Overture Maps
+    Foundation and data.gov.il under the terms of those sources, as credited on the website.
+
+Contact the copyright holder through the GitHub account Wizzard2025 for permission requests.

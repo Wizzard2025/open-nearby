@@ -123,12 +123,15 @@ button, select, input { font: inherit; color: inherit; }
 }
 .hero-main { min-width: 0; flex: 1; }
 .sheet, .scroller, .list { min-width: 0; max-width: 100%; }
+/* "How to read the map": a small round "?" with a full-size tap area. */
+.qbtn { flex: none; min-width: 44px; min-height: 44px; margin-block: -12px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.qbtn span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 0.85rem; color: var(--brand); border: 1.5px solid var(--brand); }
 .meta > span:not(.pill):not(.tag) { min-width: 0; overflow-wrap: anywhere; }
 .kicker { margin: 0; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .bignum { margin: 0; line-height: 1; display: flex; align-items: baseline; gap: 8px; }
 #openCount { font-size: 2.6rem; font-weight: 800; color: var(--open); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 .bigunit { font-size: 1.05rem; font-weight: 600; }
-.where { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+.where { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; display: flex; align-items: center; gap: 2px; }
 #city {
   flex: none; max-width: 46%; min-height: 40px; padding: 0 10px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--surface-2); font-size: 0.88rem;
@@ -473,6 +476,11 @@ html.night-map #map { background: #0e1726; }
 .pcard.ad { background: var(--surface-2); border-color: color-mix(in srgb, var(--brand) 25%, transparent); cursor: default; }
 .adico { background: var(--surface); color: var(--brand); font-size: 1.2rem; border: 1px solid var(--line); }
 .pcard.none { justify-content: center; align-items: flex-start; cursor: default; }
+.about h3 { margin: 14px 0 4px; font-size: 0.95rem; }
+.about p { margin: 0 0 6px; line-height: 1.45; font-size: 0.9rem; }
+.about .legend { list-style: none; margin: 4px 0 10px; padding: 0; display: grid; gap: 8px; }
+.about .legend li { display: flex; align-items: center; gap: 10px; }
+.ldot { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); }
 .pcard.none p { margin: 0; font-weight: 600; }
 .adtag { position: absolute; top: 8px; inset-inline-end: 10px; font: 700 9px/1 var(--font); letter-spacing: 0.04em; color: var(--muted); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 2px 5px; }
 .adbanner { position: relative; flex: none; margin: 0 14px 8px; min-height: 50px; max-width: 420px; align-self: center; width: calc(100% - 28px); display: flex; align-items: center; justify-content: center;

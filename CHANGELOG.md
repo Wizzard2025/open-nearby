@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.9.1 — 2026-12-18
+
+The staff edit form keeps what is stored and what is typed.
+
+- Fix: the staff edit form in a place's card now reads the place's stored staff edit from the server before it can be filled in. Before, a form opened where staff edits had not been loaded (the map zoomed out further than street level) started from the shop's own details, and saving it erased the stored name, phone, website or kashrut mark. The form shows its fields greyed out for that moment; if the server cannot be reached it does not open.
+- Fix: what staff type in the edit form is no longer reset when the list redraws (every minute, or when places load); the cursor stays where it was.
+
 ## 1.9.0 — 2026-12-18
 
 Staff set opening hours by picking days and times, for many places at once.

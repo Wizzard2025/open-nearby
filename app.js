@@ -906,6 +906,7 @@ function listWithMore(items, key, now) {
 }
 function refresh() {
   if (!S.loaded) return;
+  const caret = admCaret();
   const now = sceneTime();
   const b = map.getBounds(), z = map.getZoom();
   const c = map.getCenter();
@@ -967,6 +968,23 @@ function refresh() {
   $('#kicker').textContent = S.notices.time ? t('kickerAt', { t: fmtTime(now) }) : t('kicker');
   // Places and hours loaded while the staff dashboard is open show up in it.
   if ($('#dashDlg')?.open && !DASH.busy) { dashRender(); }
+  caret();
+}
+// Before the list is drawn: closes a staff edit form whose card is no longer the chosen one, and notes the form's focused
+// field and its text selection; the returned function puts both back after the list is drawn again.
+function admCaret() {
+  // A card shown again (collapsed and reopened, another shop chosen meanwhile) does not bring back an edit form filled
+  // from what was read before: Edit reads the stored edit again.
+  if (ADM.edit && ADM.edit !== S.selected) { closeEditForm(); }
+  const el = document.activeElement;
+  if (!el?.id || !el.closest?.('.adm-edit')) { return () => {}; }
+  const id = el.id, sel = el.selectionStart == null ? null : [el.selectionStart, el.selectionEnd];
+  return () => {
+    const now = document.getElementById(id);
+    if (!now || now === document.activeElement) { return; }
+    now.focus({ preventScroll: true });
+    if (sel && now.selectionStart != null) { now.setSelectionRange(...sel); }
+  };
 }
 function select(id, fromMap) {
   S.selected = S.selected === id && !fromMap ? null : id;
@@ -1973,25 +1991,38 @@ function initAccount() {
 
 // ---------- staff tools in the shop card and the parking popup (the database checks the role again) ----------
 const HIDDEN = new Set();
-const ADM = { armed: null, edit: null };
+// edit: the shop whose staff edit form is open; loading: the number of the open whose read of the stored edit is still
+// running (null when done), seq: the last such number; draft: what was typed in the form (field id -> value), so that
+// the list being drawn again (every minute, when places load) does not undo it.
+const ADM = { armed: null, edit: null, loading: null, seq: 0, draft: null };
+function closeEditForm() { ADM.edit = null; ADM.loading = null; ADM.draft = null; }
 const ADM_DANGER = new Set(['delete', 'hide', 'resetHours', 'clearCi', 'undoEdit']);
 const EDIT_CATS = ['food', 'shop', 'eat', 'bakery', 'pharmacy', 'fuel', 'atm'];
+// While the stored edit is read: the attribute that disables the form, and a note for screen readers.
+function editFormWait() {
+  if (!ADM.loading) { return { off: '', wait: '' }; }
+  return { off: ' disabled', wait: `<span class="sr-only" role="status">${esc(t('admLoading'))}</span>` };
+}
 // The staff edit form: the shop's current details, every field optional (an empty field keeps the shop's own data).
 function editFormHTML(it) {
   // The staff edit, else the shop's own data: a visitor's hours fix is not prefilled, so saving another field does not
   // turn it into a staff edit.
   const tg = it.base?.tags || it.tags, ed = EDIT.get(it.id) || {};
-  const field = (id, key, value, attrs) => `<label class="adm-field"><span>${esc(t(key))}</span><input id="${id}" value="${esc(value || '')}" ${attrs}></label>`;
-  const cats = EDIT_CATS.map((k) => `<option value="${k}"${k === it.cat ? ' selected' : ''}>${esc(I18N[S.lang].cats[k])}</option>`).join('');
-  return `<div class="adm-edit" data-adm-form="${esc(it.id)}">
+  const dr = (id, value) => ADM.draft?.[id] ?? value;
+  const field = (id, key, value, attrs) => `<label class="adm-field"><span>${esc(t(key))}</span><input id="${id}" value="${esc(dr(id, value) || '')}" ${attrs}></label>`;
+  const cat = dr('admCat', it.cat);
+  const cats = EDIT_CATS.map((k) => `<option value="${k}"${k === cat ? ' selected' : ''}>${esc(I18N[S.lang].cats[k])}</option>`).join('');
+  // Until the stored edit is read from the server, the form cannot be filled in or saved (it might show old details).
+  const { off, wait } = editFormWait();
+  return `<div class="adm-edit" data-adm-form="${esc(it.id)}" aria-busy="${!!off}">${wait}<fieldset class="adm-fs"${off}>
     ${field('admName', 'admEditName', ed.name || tg.name, 'maxlength="80" dir="auto"')}
     <label class="adm-field"><span>${esc(t('addTypeL'))}</span><select id="admCat">${cats}</select></label>
     ${field('admHours', 'admEditHours', ed.opening_hours || tg.opening_hours, `maxlength="200" dir="ltr" placeholder="${esc(t('fixPh'))}"`)}
     <button type="button" class="adm-btn hp-open" data-hp-field>🕒 ${esc(t('hpOpen'))}</button>
     ${field('admPhone', 'admEditPhone', ed.phone || tg.phone || tg['contact:phone'], 'maxlength="30" dir="ltr" inputmode="tel"')}
     ${field('admSite', 'admEditSite', ed.website || tg.website || tg['contact:website'], 'maxlength="300" dir="ltr" inputmode="url" placeholder="https://"')}
-    ${dietSelect('admKosher', 'dietKosherL', KOSHER_SET, 'kosher_', ed.kosher)}${dietSelect('admVeg', 'dietVegL', VEG_SET, 'veg_', ed.veg)}
-    <div class="fix-actions"><button type="button" class="adm-save" data-adm="saveEdit" data-adm-id="${esc(it.id)}">${esc(t('accSave'))}</button><button type="button" class="ghost" data-adm="edit" data-adm-id="${esc(it.id)}">${esc(t('addCancel'))}</button></div>
+    ${dietSelect('admKosher', 'dietKosherL', KOSHER_SET, 'kosher_', dr('admKosher', ed.kosher))}${dietSelect('admVeg', 'dietVegL', VEG_SET, 'veg_', dr('admVeg', ed.veg))}
+    </fieldset><div class="fix-actions"><button type="button" class="adm-save" data-adm="saveEdit" data-adm-id="${esc(it.id)}"${off}>${esc(t('accSave'))}</button><button type="button" class="ghost" data-adm="edit" data-adm-id="${esc(it.id)}">${esc(t('addCancel'))}</button></div>
   </div>`;
 }
 const isDbPlace = (it) => it.user && /^p[0-9a-f]{8}-/.test(it.id);
@@ -2042,12 +2073,12 @@ const ADMIN_ACTS = {
       if (EDIT.has(it.id)) { await DB.admin.clearEdit(it.id); }
       EDIT.delete(it.id); markLocalEdit(it.id);
     }
-    ADM.edit = null; applyCommunity(it);
+    closeEditForm(); applyCommunity(it);
     return true;
   },
   undoEdit: async (it) => {
     await DB.admin.clearEdit(it.id); EDIT.delete(it.id); markLocalEdit(it.id);
-    ADM.edit = null; applyCommunity(it);
+    closeEditForm(); applyCommunity(it);
     return true;
   },
   delete: async (it) => {
@@ -2064,10 +2095,45 @@ const ADMIN_ACTS = {
   },
   clearCi: async (it) => { await DB.admin.clearCheckins(it.id); CI.delete(it.id); return true; },
 };
+// Brings this page's copy of a shop's staff edit in line with the server: the shop's area may not have been read here
+// (staff edits load from zoom 13), or it was changed elsewhere since. Saving the form writes every field, so a form
+// filled from a missing or old copy would wipe the stored name, phone or kashrut. A save or undo here, or a newer read,
+// since this read began wins over it; the read's start is kept (as for an area read) so older reads cannot undo it.
+async function syncEdit(it) {
+  const started = performance.now();
+  const { edit } = await DB.admin.shopState(it.id);
+  if ((EDIT_LOCAL.get(it.id) ?? -Infinity) <= started) {
+    // With its place, so that an area read can drop it once it is undone elsewhere (dropUndoneEdits).
+    if (edit) { EDIT.set(it.id, editEntry({ ...edit, lat: it.lat, lon: it.lon }, edit)); } else { EDIT.delete(it.id); }
+    EDIT_LOCAL.set(it.id, started);
+  }
+  applyCommunity(it);
+}
+// Opens the staff edit form (filled in once the stored edit is read) or closes it. Only the latest open acts on its
+// read's answer: one closed or opened again meanwhile is left alone.
+async function toggleEditForm(it) {
+  const id = it.id;
+  if (ADM.edit === id) { closeEditForm(); refresh(); return; }
+  closeEditForm();
+  const seq = ++ADM.seq;
+  ADM.edit = id; ADM.loading = seq; refresh();
+  let failed = null;
+  try { await syncEdit(it); } catch (err) { failed = err; }
+  if (ADM.loading !== seq) { return; }
+  ADM.loading = null;
+  if (failed) { ADM.edit = null; notify(errKey(failed), 'err'); }
+  refresh();
+  if (!failed) { focusEditForm(); }
+}
+// The focus goes to the form only if it was not moved elsewhere (the map, another field) while the form was loading.
+function focusEditForm() {
+  const a = document.activeElement;
+  if (!a || a === document.body || a.closest('.adm-row')) { $('#admName')?.focus(); }
+}
 async function adminAction(act, id) {
   const it = S.view.find((x) => x.id === id);
   if (!it || !ACC?.admin) { return; }
-  if (act === 'edit') { ADM.edit = ADM.edit === id ? null : id; refresh(); setTimeout(() => $('#admName')?.focus(), 30); return; }
+  if (act === 'edit') { await toggleEditForm(it); return; }
   // Removing things takes two taps: the first one turns the button into "Sure? Tap again" for 4 seconds.
   const key = act + ':' + id;
   if (ADM_DANGER.has(act) && ADM.armed !== key) {
@@ -2563,7 +2629,7 @@ async function init() {
     if (adm) { background(adminAction(adm.dataset.adm, adm.dataset.admId)); return; }
     if (e.target.closest('[data-hp-field]')) {
       const it = S.view.find((x) => x.id === ADM.edit);
-      if (it) { openHoursPicker(nameOf(it), $('#admHours')?.value, (v) => { const f = $('#admHours'); if (f) { f.value = v; } }); }
+      if (it) { openHoursPicker(nameOf(it), $('#admHours')?.value, (v) => { const f = $('#admHours'); if (f) { f.value = v; ADM.draft = { ...ADM.draft, admHours: v }; } }); }
       return;
     }
     if (e.target.closest('.adm-edit')) { return; }
@@ -2594,6 +2660,10 @@ async function init() {
     if (e.target.closest('[data-retry]')) { location.reload(); return; }
     const li = e.target.closest('.shop'); if (li) select(li.dataset.id, false);
   });
+  // What is typed or chosen in the staff edit form is kept while the list is drawn again.
+  const keepDraft = (e) => { const el = e.target; if (el.id && el.closest('.adm-edit')) { ADM.draft = { ...ADM.draft, [el.id]: el.value }; } };
+  $('#scroller').addEventListener('input', keepDraft);
+  $('#scroller').addEventListener('change', keepDraft);
   $('#scroller').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const li = e.target.closest('.shop'); if (li && e.target === li) { e.preventDefault(); select(li.dataset.id, false); }

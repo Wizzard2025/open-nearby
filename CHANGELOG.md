@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.1 — 2026-12-18
+
+Staff mark places from anywhere; messages follow the language.
+
+- Admins can mark any place open or closed, and report parking, without being near it and without turning on location. Members still have to stand within 300 m of a shop (500 m of a parking spot).
+- Admins are no longer stopped by «you marked this place recently» or the hourly limit, so they can correct many places in a row. Members keep both limits.
+- Messages above the list (for example «You can only check in near the shop») are now shown in the language you switch to. Before, a message stayed in the language it first appeared in. Shabbat times in that line also follow the language.
+
 ## 1.8.0 — 2026-12-15
 
 Clearer colours, and a page that explains them.

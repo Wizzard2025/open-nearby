@@ -301,7 +301,7 @@ async function loadHebcal(lat, lon) {
   try {
     const j = await (await fetch(`https://www.hebcal.com/hebcal?v=1&cfg=json&maj=on&min=off&mod=on&nx=off&ss=off&mf=off&c=off&s=off&i=on&lg=${lg}&start=${ymd(now)}&end=${ymd(now)}`)).json();
     const hol = (j.items || []).filter((x) => x.yomtov || x.subcat === 'modern');
-    if (hol.length) out.push({ cls: '', text: t('holiday', { h: hol.map((x) => x.title).join(', ') }) });
+    if (hol.length) out.push({ cls: '', key: 'holiday', vars: { h: hol.map((x) => x.title).join(', ') } });
   } catch {}
   if ([4, 5, 6].includes(now.getDay())) {
     try {
@@ -310,7 +310,7 @@ async function loadHebcal(lat, lon) {
       const h = (j.items || []).find((x) => x.category === 'havdalah');
       if (c && h && new Date(h.date) > now) {
         const cd = new Date(c.date), hd = new Date(h.date);
-        out.push({ cls: 'info', text: t('shabbatNote', { c: fmtDay(cd) + ' ' + fmtTime(cd), h: fmtDay(hd) + ' ' + fmtTime(hd) }) });
+        out.push({ cls: 'info', key: 'shabbatNote', vars: () => ({ c: fmtDay(cd) + ' ' + fmtTime(cd), h: fmtDay(hd) + ' ' + fmtTime(hd) }) });
       }
     } catch {}
   }
@@ -734,6 +734,7 @@ function applyLang() {
   document.querySelectorAll('.langs button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.lang === S.lang)));
   $('#kicker').textContent = t('kicker');
   refillOpenDialogs();
+  renderNotices();
   if ($('#accBtn')) $('#accBtn').title = ACC ? (ACC.username || ACC.email) : t('acc');
   ACCUI.html = ''; background(renderAccount());
   if (typeof applyTheme === 'function' && $('#themeBtn')?.textContent) applyTheme();
@@ -743,10 +744,17 @@ function applyLang() {
   $('#tiltBtn').title = t('tilt3d');
   $('#city').innerHTML = `<option value="">${esc(t('pickCity'))}</option>` + CITIES.map(([id, , , n]) => `<option value="${id}">${esc(n[S.lang])}</option>`).join('');
 }
+// A notice keeps its i18n key, not the translated text, so switching the language translates it too.
+// vars may be a function when they hold dates that are formatted in the current language.
+function noteText(n) {
+  if (!n.key) { return n.text; }
+  const vars = typeof n.vars === 'function' ? n.vars() : n.vars;
+  return t(n.key, vars);
+}
 function renderNotices() {
   const arr = [...(S.notices.time ? [S.notices.time] : []), ...(S.notices.loc ? [S.notices.loc] : []), ...S.notices.hebcal];
   // On phones a notice shows one line; it is a button that expands to the full text.
-  $('#notices').innerHTML = arr.map((n) => `<p class="notice ${n.cls}" role="button" tabindex="0" aria-expanded="false">${esc(n.text)}</p>`).join('');
+  $('#notices').innerHTML = arr.map((n) => `<p class="notice ${n.cls}" role="button" tabindex="0" aria-expanded="false">${esc(noteText(n))}</p>`).join('');
 }
 function toggleNotice(e) {
   const n = e.target.closest('#notices .notice');
@@ -810,8 +818,8 @@ function staleYear(it) {
 // When the slider is not at "now", say clearly which time the list is showing.
 function renderTimeNote(at) {
   const old = S.notices.time;
-  S.notices.time = SH.on && !SH.live && SH.time ? { cls: 'info', text: t('showingAt', { t: fmtTime(at) }) } : null;
-  if ((old && old.text) !== (S.notices.time && S.notices.time.text)) renderNotices();
+  S.notices.time = SH.on && !SH.live && SH.time ? { cls: 'info', key: 'showingAt', vars: { t: fmtTime(at) } } : null;
+  if ((old && noteText(old)) !== (S.notices.time && noteText(S.notices.time))) { renderNotices(); }
 }
 // Shops inside a shopping centre: which centre and which floor (from the centre's own directory, tools/malls.py).
 function mallLine(tg) {
@@ -995,7 +1003,7 @@ function locate(isAuto) {
   const fail = (err) => {
     btn.removeAttribute('aria-busy');
     track('geo-error', String(err?.code));
-    if (isAuto) { S.notices.loc = { cls: 'info', text: t('demo') }; renderNotices(); } else { showLocErr(err); }
+    if (isAuto) { S.notices.loc = { cls: 'info', key: 'demo' }; renderNotices(); } else { showLocErr(err); }
   };
   navigator.geolocation.getCurrentPosition(ok, (err) => {
     if (err?.code === 1) { fail(err); return; }   // refused: retrying would fail the same way
@@ -1005,7 +1013,7 @@ function locate(isAuto) {
 function showLocErr(err) {
   let key = 'geoFail';
   if (err?.code === 1) { key = isIOS() ? 'geoDeniedIOS' : 'geoDenied'; }
-  S.notices.loc = { cls: 'err', text: t(key) }; renderNotices();
+  S.notices.loc = { cls: 'err', key }; renderNotices();
   // Notices are hidden over the map (peek): bring the list up so the message is actually seen.
   if (wide()) { return; }
   // An open map popup slides the sheet away (mappop), which would hide the message too.
@@ -1019,7 +1027,7 @@ async function autoLocate(restored) {
   try { state = (await navigator.permissions.query({ name: 'geolocation' })).state; } catch { /* no Permissions API */ }
   if (state === 'granted') { locate(true); return; }
   // "Showing central Tel Aviv" is only true when the map did not reopen where the user left it.
-  S.notices.loc = { cls: 'info', text: t(restored ? 'locTap' : 'demo') }; renderNotices();
+  S.notices.loc = { cls: 'info', key: restored ? 'locTap' : 'demo' }; renderNotices();
 }
 
 // ---------- shops added by people ----------
@@ -1142,7 +1150,7 @@ async function addSubmit(e) {
     USER_SHOPS.push(placeToShop(row));
     track('add-sent', `add · ${cat} · ${hours ? 'hours' : 'no hours'}`);
     addStop();
-    S.notices.loc = { cls: 'info', text: t('addThanks', { n: name }) }; renderNotices();
+    S.notices.loc = { cls: 'info', key: 'addThanks', vars: { n: name } }; renderNotices();
     refresh();
   } catch (err) {
     $('#addNote').textContent = errText(err);
@@ -1361,19 +1369,25 @@ async function loadCommunity(bounds) {
 }
 let refreshTimer = null;
 function refreshSoon() { clearTimeout(refreshTimer); refreshTimer = setTimeout(refresh, 50); }
-const notify = (text, cls = 'info') => { S.notices.loc = { cls, text }; renderNotices(); };
+const notify = (key, cls = 'info', vars = undefined) => { S.notices.loc = { cls, key, vars }; renderNotices(); };
+// Members mark a place only when they stand near it; staff can mark any place from anywhere.
+function nearEnough(lat, lon, maxM, needLocKey, farKey) {
+  if (ACC?.admin) { return true; }
+  if (!S.me) { notify(needLocKey); locate(false); return false; }
+  if (distM(S.me.lat, S.me.lon, lat, lon) > maxM) { notify(farKey); return false; }
+  return true;
+}
 async function checkIn(id, v) {
   const it = S.view.find((x) => x.id === id);
   if (!it || !needMember()) { return; }
-  if (!S.me) { notify(t('ciNeedLoc')); locate(false); return; }
-  if (distM(S.me.lat, S.me.lon, it.lat, it.lon) > 300) { notify(t('ciFar')); return; }
+  if (!nearEnough(it.lat, it.lon, 300, 'ciNeedLoc', 'ciFar')) { return; }
   try {
     const r = await DB.checkin({ shop_id: id, lat: it.lat, lon: it.lon, status: v });
     ciPut(id, v, toSec(r.created_at), 'c' + r.id);
     track('checkin', `${v} · ${it.cat}`);
-    notify(t('ciThanks'));
+    notify('ciThanks');
     refresh();
-  } catch (err) { notify(errText(err), ['too_soon', 'rate_limited'].includes(err.code) ? 'info' : 'err'); }
+  } catch (err) { notify(errKey(err), ['too_soon', 'rate_limited'].includes(err.code) ? 'info' : 'err'); }
 }
 
 // ---------- "Wrong hours? Fix them" ----------
@@ -1389,15 +1403,15 @@ function normalizeUserHours(raw) {
 async function submitFix(id, value) {
   const it = S.view.find((x) => x.id === id);
   const oh = normalizeUserHours(value);
-  if (!it || !oh) { notify(t('fixBad'), 'err'); return; }
+  if (!it || !oh) { notify('fixBad', 'err'); return; }
   try {
     const r = await DB.fixHours({ shop_id: id, lat: it.lat, lon: it.lon, opening_hours: oh });
     FIX.set(id, { oh, time: toSec(r.created_at) });
     track('hours-fix', it.cat);
-    notify(t('fixThanks'));
+    notify('fixThanks');
     S.fixOpen = null;
     refresh();
-  } catch (err) { notify(errText(err), 'err'); }
+  } catch (err) { notify(errKey(err), 'err'); }
 }
 // ---------- "Kosher? Vegetarian?" mark from the card (members) ----------
 const dietSelect = (id, label, values, prefix, chosen = '') => `<label class="adm-field"><span>${esc(t(label))}</span><select id="${id}">` +
@@ -1413,14 +1427,14 @@ function dietFormHTML(it) {
 async function submitDiet(id) {
   const it = S.view.find((x) => x.id === id);
   const kosher = $('#dietKosherIn')?.value || null, veg = $('#dietVegIn')?.value || null;
-  if (!it || (!kosher && !veg)) { notify(t('dietNone'), 'err'); return; }
+  if (!it || (!kosher && !veg)) { notify('dietNone', 'err'); return; }
   try {
     const r = await DB.dietReport({ shop_id: id, lat: it.lat, lon: it.lon, kosher, veg });
     dietPut({ shop_id: id, kosher, veg, created_at: r?.created_at || new Date().toISOString() });
     track('diet-mark', kosher || veg);
-    notify(t('dietThanks'));
+    notify('dietThanks');
     S.dietOpen = null; applyCommunity(it); refresh();
-  } catch (err) { notify(errText(err), ['too_soon', 'rate_limited'].includes(err.code) ? 'info' : 'err'); }
+  } catch (err) { notify(errKey(err), ['too_soon', 'rate_limited'].includes(err.code) ? 'info' : 'err'); }
 }
 function fixFormHTML(it) {
   if (S.fixOpen !== it.id) return `<button type="button" class="fix-open" data-fix-open="${esc(it.id)}">✎ ${esc(t('fixOpen'))}</button>`;
@@ -1486,7 +1500,7 @@ function pkIcon(p) {
 async function drawParking() {
   if (PARK.layer) { PARK.layer.remove(); PARK.layer = null; }
   if (!PARK.on) return;
-  if (map.getZoom() < 14) { S.notices.loc = { cls: 'info', text: t('parkZoom') }; renderNotices(); return; }
+  if (map.getZoom() < 14) { S.notices.loc = { cls: 'info', key: 'parkZoom' }; renderNotices(); return; }
   const b = map.getBounds().pad(0.1);
   const [list] = await Promise.all([
     Route.parkingIn([b.getSouth(), b.getWest(), b.getNorth(), b.getEast()]),
@@ -1505,20 +1519,19 @@ async function drawParking() {
 async function pkReport(id, v) {
   const [lat, lon] = id.split(',').map(Number);
   if (!needMember()) { return; }
-  if (!S.me) { notify(t('pkNeedLoc')); locate(false); return; }
-  if (distM(S.me.lat, S.me.lon, lat, lon) > 500) { notify(t('pkFar')); return; }
+  if (!nearEnough(lat, lon, 500, 'pkNeedLoc', 'pkFar')) { return; }
   try {
     const r = await DB.parking({ parking_id: id, lat, lon, status: v });
     pkPut(id, v, toSec(r.created_at), 'k' + r.id);
     track('parking-report', v);
-    notify(t('ciThanks'));
+    notify('ciThanks');
     map.closePopup();
     // Someone who just parked here is the one who may need to pay: reopen the lot with the payment apps.
     const lot = v !== 'gone' && (PARK.list || []).find((x) => pid(x) === id);
     if (lot) map.openPopupAt([lat, lon], pkPopupHTML(lot, true));
     background(drawParking());
     refresh();
-  } catch (err) { notify(errText(err), ['too_soon', 'rate_limited'].includes(err.code) ? 'info' : 'err'); }
+  } catch (err) { notify(errKey(err), ['too_soon', 'rate_limited'].includes(err.code) ? 'info' : 'err'); }
 }
 function parkLineHTML(itId) {
   const c = PARK.cache.get(itId);
@@ -1585,11 +1598,11 @@ function hull(pts) {
 async function drawShade() {
   if (!SH.on || !glReady()) return;
   const seq = ++SH.seq;
-  const clearNote = () => { if (S.notices.loc && (S.notices.loc.text === t('shadeNight') || S.notices.loc.text === t('shadeZoom'))) { S.notices.loc = null; renderNotices(); } };
-  if (map.getZoom() < 15) { map.setData('shade', []); S.notices.loc = { cls: 'info', text: t('shadeZoom') }; renderNotices(); return; }
+  const clearNote = () => { if (S.notices.loc && (S.notices.loc.key === 'shadeNight' || S.notices.loc.key === 'shadeZoom')) { S.notices.loc = null; renderNotices(); } };
+  if (map.getZoom() < 15) { map.setData('shade', []); S.notices.loc = { cls: 'info', key: 'shadeZoom' }; renderNotices(); return; }
   const c = map.getCenter();
   const sun = SunCalc.getPosition(SH.time || new Date(), c.lat, c.lng);
-  if (sun.altitude <= 0.02) { map.setData('shade', []); S.notices.loc = { cls: 'info', text: t('shadeNight') }; renderNotices(); return; }
+  if (sun.altitude <= 0.02) { map.setData('shade', []); S.notices.loc = { cls: 'info', key: 'shadeNight' }; renderNotices(); return; }
   // Footprints in local metres around the view centre, prepared once per view; the time only changes the offset.
   const b = map.getBounds().pad(0.2);
   const key = b.toBBoxString();
@@ -1811,11 +1824,12 @@ const ACCUI = { mode: 'in', msg: '', msgCls: '', html: '' };
 // A Hebrew username inside a Russian or English sentence (or the reverse) keeps its own direction: «משה_1», not «1_משה».
 const isolate = (s) => `\u2068${s}\u2069`;
 const ERR_KEYS = { rate_limited: 'tooMany', too_soon: 'ciTooSoon', need_account: 'needAcc' };
-function errText(err) {
+function errKey(err) {
   const c = err?.code;
-  if (ERR_KEYS[c]) { return t(ERR_KEYS[c]); }
-  return I18N[S.lang]['err_' + c] ? t('err_' + c) : t('addFail');
+  if (ERR_KEYS[c]) { return ERR_KEYS[c]; }
+  return I18N[S.lang]['err_' + c] ? 'err_' + c : 'addFail';
 }
+const errText = (err) => t(errKey(err));
 async function loadAccount() {
   try { ACC = window.DB ? await DB.account() : null; } catch (e) { console.error('account', e); ACC = null; }
   const btn = $('#accBtn');
@@ -1832,7 +1846,7 @@ function openAccount() {
 // Writes are for members only: explain and open the sign-in panel instead of failing later.
 function needMember() {
   if (ACC?.member) { return true; }
-  notify(t(ACC ? 'needName' : 'needAcc'), 'err');
+  notify(ACC ? 'needName' : 'needAcc', 'err');
   if (!ACC) { ACCUI.mode = 'in'; }
   // After the current click has finished: the "click outside closes the panel" handler would close it again.
   setTimeout(openAccount, 0);
@@ -2013,7 +2027,7 @@ const dietChoice = (val) => ({ kosher: val('#admKosher') || null, veg: val('#adm
 const ADMIN_ACTS = {
   saveEdit: async (it) => {
     const row = editRow(it);
-    if (!row) { notify(t('admBadEdit'), 'err'); return false; }
+    if (!row) { notify('admBadEdit', 'err'); return false; }
     if (EDIT_FIELDS.some((k) => row[k])) {
       EDIT.set(it.id, editEntry(row, await DB.admin.editShop(row))); markLocalEdit(it.id);
     } else {
@@ -2056,14 +2070,14 @@ async function adminAction(act, id) {
   }
   ADM.armed = null;
   try {
-    if (ADMIN_ACTS[act] && await ADMIN_ACTS[act](it)) { notify(t(act === 'hide' ? 'admHidden' : 'admDone')); track('admin', act); }
-  } catch (err) { notify(errText(err), 'err'); }
+    if (ADMIN_ACTS[act] && await ADMIN_ACTS[act](it)) { notify(act === 'hide' ? 'admHidden' : 'admDone'); track('admin', act); }
+  } catch (err) { notify(errKey(err), 'err'); }
   refresh();
 }
 async function pkClear(id) {
   if (!ACC?.admin) { return; }
-  try { await DB.admin.clearParking(id); PK.delete(id); map.closePopup(); notify(t('admDone')); background(drawParking()); }
-  catch (err) { notify(errText(err), 'err'); }
+  try { await DB.admin.clearParking(id); PK.delete(id); map.closePopup(); notify('admDone'); background(drawParking()); }
+  catch (err) { notify(errKey(err), 'err'); }
 }
 
 // ---------- search a place by name ----------

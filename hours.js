@@ -11,6 +11,11 @@
   const DAY = 1440, MAX_RANGES = 2;
   // Two Sundays in different seasons: hours that differ between them (sunset, summer hours) do not fit one week.
   const REF_WEEKS = [[2026, 10, 8], [2026, 5, 7]];
+  // A whole year from the first reference week, so that month, week-number and date rules (Jan, Dec 25, week 10)
+  // show up when the hours are compared. Rules for a given year, Easter or holidays, and comments ("kitchen until 19"),
+  // which no week can show, are refused outright (NOT_A_WEEK).
+  const YEAR_FROM = [2026, 10, 1], YEAR_DAYS = 372;
+  const NOT_A_WEEK = /\b\d{4}\b|easter|\b[PS]H\b|"/i;
 
   const pad = (n) => String(n).padStart(2, '0');
   const fmt = (m) => pad(Math.floor(m / 60)) + ':' + pad(m % 60);
@@ -111,9 +116,11 @@
     return week.map((d) => (d.m === 'open' ? { m: 'open', r: toMinutes(d.r) } : { m: d.m, r: [] }));
   }
   // The picker week for an opening_hours object, or null when the hours do not fit it: they change between the seasons
-  // (sunset, summer hours), have unknown times, more than two ranges a day, or do not come back the same from toOSM.
+  // (sunset, summer hours) or on given dates (Jan, Dec 25, 2028, PH), have comments or unknown times, more than two
+  // ranges a day, or do not come back from toOSM open at the same times all year.
   function fromOH(oh, parse) {
     if (!oh) { return null; }
+    try { if (!oh.isWeekStable() || NOT_A_WEEK.test(oh.prettifyValue())) { return null; } } catch { return null; }
     let weeks;
     try { weeks = REF_WEEKS.map((w) => weekFromIntervals(oh, w)); } catch { return null; }
     if (weeks.some((w) => !w)) { return null; }
@@ -123,11 +130,22 @@
     if (parse && !sameHours(parse(toOSM(a)), oh)) { return null; }
     return a;
   }
-  // Whether two opening_hours objects are open at the same times in both reference weeks.
+  // The open times of a whole year as [start, end] in ms, touching ranges joined; null when some times are unknown.
+  function yearIntervals(oh) {
+    const [y, mo, d] = YEAR_FROM, out = [];
+    for (const [a, b, unknown] of Array.from(oh.getOpenIntervals(new Date(y, mo, d), new Date(y, mo, d + YEAR_DAYS)))) {
+      if (unknown) { return null; }
+      const last = out.at(-1);
+      if (last?.[1] === +a) { last[1] = +b; } else { out.push([+a, +b]); }
+    }
+    return out;
+  }
+  // Whether two opening_hours objects are open at the same times all year.
   function sameHours(x, y) {
     if (!x || !y) { return false; }
     try {
-      return REF_WEEKS.every((w) => JSON.stringify(weekFromIntervals(x, w)) === JSON.stringify(weekFromIntervals(y, w)));
+      const a = yearIntervals(x);
+      return a !== null && JSON.stringify(a) === JSON.stringify(yearIntervals(y));
     } catch { return false; }
   }
 

@@ -62,6 +62,18 @@ test('hours that change with the season or have unknown times are not offered as
   assert.equal(Hours.fromOH(null, parse), null);
 });
 
+test('hours with month, date, week, year rules or comments are not offered as days (they would be lost)', () => {
+  for (const s of ['Mo-Su 08:00-20:00; Jan Mo-Su 10:00-16:00', 'Mo-Su 08:00-20:00; Dec 25 off',
+    'Mo-Su 08:00-20:00; week 10-12 off', 'Mo-Su 08:00-20:00; 2028 Mo-Su 09:00-10:00', 'Mo-Su 08:00-20:00; easter off',
+    'Mo-Su 08:00-20:00; SH off', 'Mo-Fr 08:00-20:00; Aug off', 'Su-Th 08:00-17:00; Sa[2] 10:00-14:00',
+    'week 01-20 Mo 10:00-12:00', 'Dec-Feb Mo-Fr 08:00-16:00; Mar-Nov Mo-Fr 08:00-18:00',
+    'Mo-Fr 08:00-20:00 open "kitchen closes 19:00"']) {
+    assert.equal(read(s), null, s);
+  }
+  // A rule for every month is the same all year, so it still fits.
+  assert.equal(roundTrip('Jan-Dec Mo-Su 08:00-20:00'), 'Mo-Su 08:00-20:00');
+});
+
 test('days that cannot be saved are reported', () => {
   const w = Hours.emptyWeek();
   assert.equal(Hours.weekError(w), null);

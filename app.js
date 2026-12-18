@@ -965,6 +965,8 @@ function refresh() {
   drawShopGlows();
   renderTimeNote(now);
   $('#kicker').textContent = S.notices.time ? t('kickerAt', { t: fmtTime(now) }) : t('kicker');
+  // Places and hours loaded while the staff dashboard is open show up in it.
+  if ($('#dashDlg')?.open && !DASH.busy) { dashRender(); }
 }
 function select(id, fromMap) {
   S.selected = S.selected === id && !fromMap ? null : id;
@@ -2084,12 +2086,33 @@ const HP = { week: null, onSave: null };
 const HP_MODES = ['open', 'closed', '24'];
 // The picker week for an hours string: null when there is none or it is more than the picker can show.
 function hpWeekOf(value) {
-  const v = normalizeUserHours(value);
+  // Holiday rules (parseHours drops PH, which il does not define) cannot be shown as days, and a value longer than what
+  // can be saved would be read cut short.
+  const raw = String(value || '').trim();
+  if (raw.length > 200 || /\b[PS]H\b/.test(raw)) { return null; }
+  const v = normalizeUserHours(raw);
   if (!v) { return null; }
   return Hours.fromOH(parseHours(v, 32, 35), (s) => parseHours(s, 32, 35));
 }
 const hpDayName = (i) => fmtDay(new Date(2026, 10, 8 + i));        // 8 Nov 2026 is a Sunday
-const hpTime = (m) => Hours.fmt(m % Hours.DAY);                     // 24:00 is shown as 00:00 (midnight)
+// 24:00 is shown as 00:00 (midnight); a time cleared by the user stays empty.
+const hpTime = (m) => (m == null ? '' : Hours.fmt(m % Hours.DAY));
+// Runs `draw`, which replaces HTML inside `box`, and puts the keyboard focus back on the control with the same data-
+// attribute (one starting with `prefix`), else on the first of `fallbacks` (selectors) that is there.
+function keepFocus(box, prefix, draw, fallbacks = []) {
+  const foc = document.activeElement;
+  const a = box && foc && box.contains(foc) ? [...foc.attributes].find((x) => x.name.startsWith(prefix)) : null;
+  draw();
+  if (!a) { return; }
+  const sels = [`[${a.name}="${CSS.escape(a.value)}"]`, ...fallbacks];
+  sels.map((q) => box.querySelector(q)).find(Boolean)?.focus();
+}
+// A click on the dialog's backdrop, not on its own padding (both have the dialog as the target).
+function onBackdrop(dlg, e) {
+  if (e.target !== dlg) { return false; }
+  const r = dlg.getBoundingClientRect();
+  return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+}
 function hpRangeHTML(i, j, [a, b]) {
   const inp = (k, v) => `<input type="time" step="300" required value="${hpTime(v)}" data-hp-t="${i},${j},${k}" aria-label="${esc(hpDayName(i) + ' ' + t(k ? 'hpTo' : 'hpFrom'))}">`;
   const del = j ? `<button type="button" class="hp-x" data-hp-del="${i}" aria-label="${esc(t('hpDelBreak'))}">×</button>` : '';
@@ -2114,7 +2137,9 @@ function hpRender() {
 function hpRenderDay(day) {
   const i = Number(day);                                            // from a data attribute: a string
   const el = document.querySelector(`[data-hp-day="${i}"]`);
-  if (el) { el.outerHTML = hpDayHTML(i); }
+  // A control that is gone after the change (× of a removed break, + once two ranges are there) hands the focus on.
+  const n = HP.week[i].r.length;
+  if (el) { keepFocus($('#hpDays'), 'data-hp-', () => { el.outerHTML = hpDayHTML(i); }, [`[data-hp-t="${i},${n - 1},0"]`, `[data-hp-mode="${i}"]`]); }
   hpPreview();
 }
 // The hours string being built, or the first day that cannot be saved.
@@ -2152,7 +2177,8 @@ const HP_ACTS = {
   hpAdd: (v) => {
     const d = HP.week[Number(v)], last = d.r.at(-1);
     // A break: the day's range is split, the second part starting an hour after the first ends.
-    d.r.push(last ? [(last[1] + 60) % Hours.DAY, (last[1] + 240) % Hours.DAY] : [480, 1200]);
+    const end = last?.[1];
+    d.r.push(end == null ? [960, 1200] : [(end + 60) % Hours.DAY, (end + 240) % Hours.DAY]);
     hpRenderDay(v);
   },
   hpDel: (v) => { HP.week[Number(v)].r.splice(1); hpRenderDay(v); },
@@ -2166,7 +2192,7 @@ function hpSave(dlg) {
 }
 function hpClick(e) {
   const dlg = $('#hpDlg');
-  if (e.target === dlg || e.target.closest('[data-hp-close]')) { dlg.close(); return; }
+  if (onBackdrop(dlg, e) || e.target.closest('[data-hp-close]')) { dlg.close(); return; }
   const btn = e.target.closest('button');
   if (!btn) { return; }
   if (btn.id === 'hpOk') { hpSave(dlg); return; }
@@ -2200,19 +2226,22 @@ function initHoursPicker() {
 // ---------- staff hours dashboard: every place in the map view, filter, set hours one by one or for many at once ----------
 const DASH = { noHours: true, cat: 'all', q: '', sel: new Set(), busy: false };
 const DASH_MAX = 150;
-// Saves staff hours for one place. The other fields of its staff edit are sent as they are: an upsert writes every
-// column, so leaving them out would clear them.
+// Saves staff hours for one place. The rest of its staff edit is read from the server first and sent as stored: an upsert
+// writes every column, and the edits of areas this page has not loaded are not in EDIT. A visitor's fix that would still
+// be shown over the chosen hours (they equal the shop's own, or are the staff hours already set before that fix) is
+// removed, since staff chose the hours for this place.
 async function saveStaffHours(it, value) {
-  const own = it.base?.tags || it.tags, ed = EDIT.get(it.id) || {};
+  const own = it.base?.tags || it.tags, { edit, fixAt } = await DB.admin.shopState(it.id);
   const row = { shop_id: it.id, lat: it.lat, lon: it.lon };
-  for (const k of EDIT_FIELDS) { row[k] = ed[k] ?? null; }
+  for (const k of EDIT_FIELDS) { row[k] = edit?.[k] ?? null; }
   row.opening_hours = value === own.opening_hours ? null : value;
   if (EDIT_FIELDS.some((k) => row[k])) {
     EDIT.set(it.id, editEntry(row, await DB.admin.editShop(row)));
   } else {
-    if (EDIT.has(it.id)) { await DB.admin.clearEdit(it.id); }
+    if (edit) { await DB.admin.clearEdit(it.id); }
     EDIT.delete(it.id);
   }
+  if (fixAt && fixWins({ time: toSec(fixAt) }, EDIT.get(it.id))) { await DB.admin.clearFixes(it.id); FIX.delete(it.id); }
   markLocalEdit(it.id); applyCommunity(it);
 }
 function dashMatch(it, q) {
@@ -2237,13 +2266,15 @@ function dashRowHTML(it) {
 }
 function dashRender() {
   const all = dashItems();
-  // Places that left the view or the filter are no longer selected.
-  const ids = new Set(all.map((it) => it.id));
-  for (const id of DASH.sel) { if (!ids.has(id)) { DASH.sel.delete(id); } }
+  // Only places shown in the list stay selected, so a bulk save never reaches more than DASH_MAX unseen ones.
   const shown = all.slice(0, DASH_MAX);
+  const ids = new Set(shown.map((it) => it.id));
+  for (const id of DASH.sel) { if (!ids.has(id)) { DASH.sel.delete(id); } }
   const countKey = all.length > DASH_MAX ? 'dashCountMore' : 'dashCount';
   $('#dashCount').textContent = map.getZoom() >= 10 ? t(countKey, { n: all.length, m: DASH_MAX }) : t('zoomIn');
-  $('#dashList').innerHTML = shown.map(dashRowHTML).join('');
+  // The keyboard focus stays on the same row's control when the list is drawn again.
+  const list = $('#dashList');
+  keepFocus(list, 'data-dash-', () => { list.innerHTML = shown.map(dashRowHTML).join(''); });
   dashCounters(shown);
 }
 function dashCounters(shown) {
@@ -2292,7 +2323,7 @@ const DASH_ACTS = {
   },
   dashGo: (id) => {
     const it = dashFind(id);
-    if (it) { $('#dashDlg').close(); map.panTo([it.lat, it.lon]); select(it.id, true); }
+    if (it) { $('#dashDlg').close(); fitFilters(it); map.panTo([it.lat, it.lon]); select(it.id, true); }
   },
 };
 function dashBulk() {
@@ -2302,7 +2333,7 @@ function dashBulk() {
 }
 function dashClick(e) {
   const dlg = $('#dashDlg');
-  if (e.target === dlg || e.target.closest('[data-dash-close]')) { dlg.close(); return; }
+  if (onBackdrop(dlg, e) || e.target.closest('[data-dash-close]')) { dlg.close(); return; }
   if (e.target.closest('#dashBulk')) { dashBulk(); return; }
   const btn = e.target.closest('button');
   const act = btn && Object.keys(DASH_ACTS).find((k) => btn.dataset[k] !== undefined);
@@ -2397,6 +2428,11 @@ function setSearchOpen(open) {
   btn.setAttribute(ARIA_EXPANDED, String(open));
   if (open) { runSearch(); $(SEARCH_INPUT).focus(); }
 }
+// Clears the category and diet filters that would hide `it` from the list and the map.
+function fitFilters(it) {
+  if (S.cat !== 'all' && it.cat !== S.cat) { S.cat = 'all'; }
+  if (S.cat === 'eat' && DIET_TEST[S.diet] && !DIET_TEST[S.diet](it)) { S.diet = null; }
+}
 function goToPlace(id) {
   const it = ALL.find((x) => x.id === id) || USER_SHOPS.find((x) => x.id === id);
   if (!it) { return; }
@@ -2407,7 +2443,7 @@ function goToPlace(id) {
     if (done) { return; }
     done = true;
     // The card is shown in the list, so a result outside the chosen category switches the list to "all".
-    if (S.cat !== 'all' && it.cat !== S.cat) { S.cat = 'all'; }
+    fitFilters(it);
     refresh(); select(id, true);
   };
   map.gm.once('moveend', () => setTimeout(open, 60));

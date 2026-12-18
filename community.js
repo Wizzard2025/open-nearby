@@ -108,6 +108,15 @@ window.DB = (() => {
       return check(await sb.from('shop_edits').upsert({ shop_id, lat, lon, name, cat, opening_hours, phone, website, kosher, veg }, { onConflict: 'shop_id' })
         .select('updated_at, hours_at').single());
     },
+    // A shop's stored staff edit (or null) and when its latest visitor hours fix was made (or null), read from the server
+    // so that a save does not depend on which areas this page has loaded.
+    shopState: async (shopId) => {
+      const [edit, fixes] = await Promise.all([
+        sb.from('shop_edits').select('name, cat, opening_hours, phone, website, kosher, veg, updated_at, hours_at').eq('shop_id', shopId).maybeSingle(),
+        sb.from('hours_fixes').select('created_at').eq('shop_id', shopId).order('created_at', { ascending: false }).limit(1),
+      ]);
+      return { edit: check(edit), fixAt: check(fixes)?.[0]?.created_at ?? null };
+    },
     clearEdit: async (shopId) => { await staff(); check(await sb.from('shop_edits').delete().eq('shop_id', shopId)); },
     clearFixes: async (shopId) => { await staff(); check(await sb.from('hours_fixes').delete().eq('shop_id', shopId)); },
     clearCheckins: async (shopId) => { await staff(); check(await sb.from('checkins').delete().eq('shop_id', shopId)); },

@@ -250,6 +250,8 @@ button, select, input { font: inherit; color: inherit; }
 .source a { color: inherit; }
 .madeby { margin: 6px 6px 0; font-size: 0.78rem; color: var(--muted); letter-spacing: 0.02em; }
 .madeby b { color: var(--glow); font-weight: 700; }
+.donate { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--brand); color: var(--ink); background: var(--surface); font-weight: 700; font-size: 0.9rem; letter-spacing: 0; text-decoration: none; }
+.donate:hover, .donate:focus-visible { background: var(--brand); color: var(--brand-ink); }
 .skeleton { height: 64px; margin: 8px 0; border-radius: 12px; background: linear-gradient(90deg, var(--line), var(--surface-2), var(--line)); background-size: 200% 100%; animation: sh 1.2s infinite linear; }
 @keyframes sh { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton, .fab[aria-busy="true"] svg { animation: none; } .sheet { transition: none; } }

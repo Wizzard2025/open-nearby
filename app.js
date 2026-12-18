@@ -372,7 +372,14 @@ function aboutFill() {
   $('#aboutBody').innerHTML = `<ul class="legend">${dots}</ul>
     <p class="ad-hint"><span class="pill open approx">${esc(t('aboutDashed'))}</span> ${esc(t('aboutApprox'))}</p>
     <h3>${esc(t('aboutSourcesT'))}</h3><p>${esc(t('aboutSources'))}</p>
-    <h3>${esc(t('aboutHelpT'))}</h3><p>${esc(t('aboutHelp'))}</p>`;
+    <h3>${esc(t('aboutHelpT'))}</h3><p>${esc(t('aboutHelp'))}</p>${donateHTML()}`;
+}
+// "Support the project": the donation link is the one in the page footer (index.html), so it is set in one place.
+function donateHTML() {
+  const url = document.querySelector('.madeby a[data-donate]')?.href;
+  if (!url) { return ''; }
+  return `<h3>${esc(t('aboutDonateT'))}</h3><p>${esc(t('aboutDonate'))}</p>
+    <p><a class="donate" href="${esc(url)}" target="_blank" rel="noopener" data-donate><span aria-hidden="true">💛</span> ${esc(t('donateGo'))}</a></p>`;
 }
 // An open explainer window follows a language change.
 function refillOpenDialogs() {
@@ -382,6 +389,8 @@ function refillOpenDialogs() {
 function initAbout() {
   const dlg = $('#aboutDlg'); if (!dlg) { return; }
   document.addEventListener('click', (e) => {
+    const don = e.target.closest('a[data-donate]');
+    if (don) { track('donate', don.closest('#aboutDlg') ? 'about' : 'footer'); return; }
     if (e.target.closest('[data-about-open]')) { aboutFill(); dlg.showModal(); dlg.scrollTop = 0; track('about', 'open'); return; }
     if (e.target.closest('[data-about-close]')) { dlg.close(); }
   });

@@ -250,6 +250,8 @@ button, select, input { font: inherit; color: inherit; }
 .source a { color: inherit; }
 .madeby { margin: 6px 6px 0; font-size: 0.78rem; color: var(--muted); letter-spacing: 0.02em; }
 .madeby b { color: var(--glow); font-weight: 700; }
+.donate { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--brand); color: var(--ink); background: var(--surface); font-weight: 700; font-size: 0.9rem; letter-spacing: 0; text-decoration: none; }
+.donate:hover, .donate:focus-visible { background: var(--brand); color: var(--brand-ink); }
 .skeleton { height: 64px; margin: 8px 0; border-radius: 12px; background: linear-gradient(90deg, var(--line), var(--surface-2), var(--line)); background-size: 200% 100%; animation: sh 1.2s infinite linear; }
 @keyframes sh { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton, .fab[aria-busy="true"] svg { animation: none; } .sheet { transition: none; } }
@@ -394,6 +396,7 @@ button, select, input { font: inherit; color: inherit; }
 .adm-btn.danger { border-color: var(--closed); color: var(--closed); }
 .adm-btn.armed { background: var(--closed); color: #fff; }
 .adm-edit { display: grid; gap: 8px; width: 100%; padding-top: 4px; }
+.adm-fs { display: contents; }
 .adm-field { display: grid; gap: 3px; font-size: 0.8rem; color: var(--muted); font-weight: 600; }
 .adm-field input, .adm-field select { width: 100%; min-width: 0; min-height: 44px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; font-size: 1rem; }
 .adm-save { min-height: 40px; border: 0; border-radius: 10px; padding: 0 14px; background: var(--brand); color: var(--brand-ink); font-weight: 700; }
@@ -641,6 +644,8 @@ body.kbopen .addpanel .add-hint { display: none; }
 .dash-name { min-height: 28px; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .dash-none { color: var(--muted); font-style: italic; }
 .hp-open { justify-self: start; }
+/* The staff edit form while its stored details are read: fields and buttons greyed out. */
+.adm-edit[aria-busy="true"] .adm-field, .adm-edit[aria-busy="true"] .hp-open, .adm-edit[aria-busy="true"] .adm-save { opacity: 0.55; cursor: progress; }
 /* On the narrowest phones the clock icon would cut off a 12-hour time; a tap anywhere on the field opens the picker. */
 @media (max-width: 359px) {
   .hpdlg .hp-range input { padding: 4px; }

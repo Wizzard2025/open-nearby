@@ -308,8 +308,9 @@ async function loadHebcal(lat, lon) {
       const j = await (await fetch(`https://www.hebcal.com/shabbat?cfg=json&latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&tzid=Asia/Jerusalem&M=on&lg=${lg}`)).json();
       const c = (j.items || []).find((x) => x.category === 'candles');
       const h = (j.items || []).find((x) => x.category === 'havdalah');
-      if (c && h && new Date(h.date) > now) {
-        const cd = new Date(c.date), hd = new Date(h.date);
+      const cd = new Date(c?.date), hd = new Date(h?.date);
+      // An unparsable date would make the notice throw each time it is drawn (it is formatted at draw time).
+      if (!Number.isNaN(cd.getTime()) && hd > now) {
         out.push({ cls: 'info', key: 'shabbatNote', vars: () => ({ c: fmtDay(cd) + ' ' + fmtTime(cd), h: fmtDay(hd) + ' ' + fmtTime(hd) }) });
       }
     } catch {}
@@ -380,9 +381,10 @@ function refillOpenDialogs() {
 function initAbout() {
   const dlg = $('#aboutDlg'); if (!dlg) { return; }
   document.addEventListener('click', (e) => {
-    if (e.target.closest('[data-about-open]')) { aboutFill(); dlg.showModal(); track('about', 'open'); return; }
+    if (e.target.closest('[data-about-open]')) { aboutFill(); dlg.showModal(); dlg.scrollTop = 0; track('about', 'open'); return; }
     if (e.target.closest('[data-about-close]')) { dlg.close(); }
   });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) { dlg.close(); } }); // a tap on the backdrop closes it
 }
 // ---------- "Add to the home screen" explainer: shown once on a phone, never in the installed app ----------
 const A2HS = { prompt: null }, A2HS_INSTALL = '#a2hsInstall', A2HS_SEEN = 'a2hsSeen';
@@ -2243,6 +2245,8 @@ async function init() {
   document.querySelector('.langs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-lang]'); if (!b) return;
     S.lang = b.dataset.lang; store.set('lang', S.lang);
+    // The holiday name came from Hebcal in the old language: drop it until the reload below brings it in the new one.
+    S.notices.hebcal = S.notices.hebcal.filter((n) => n.key !== 'holiday');
     applyLang(); refresh();
     const c = S.me || { lat: map.getCenter().lat, lon: map.getCenter().lng }; background(loadHebcal(c.lat, c.lon));
   });

@@ -15,7 +15,7 @@ Quality gate **Strict (open-nearby)**: **OK**
 | software_quality_reliability_rating | 1 | GT 1 | OK |
 | software_quality_security_rating | 1 | GT 1 | OK |
 
-Lines of code: 6823. Open issues: 532. Hotspots to review: 0.
+Lines of code: 6824. Open issues: 532. Hotspots to review: 0.
 
 Open issues by quality: maintainability 532.
 Most frequent rules: javascript:S121 (296), javascript:S2681 (22), css:S4664 (19), python:S3776 (17), python:S7498 (16), javascript:S134 (15), javascript:S3776 (13), python:S1192 (13).

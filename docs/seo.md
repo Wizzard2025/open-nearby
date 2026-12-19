@@ -10,7 +10,8 @@ The pages state counts of places by kind and never claim that something is open 
 database, not in `shops.json`, so the pages do not report how many places have hours.
 
 ## What the owner does (needs the owner's Google / Microsoft accounts)
-1. Google Search Console → add property `https://betahopen.app/` → verify. Easiest: «HTML tag» gives a
+1. Google Search Console → add property `https://betahopen.app/` → verify. Done with the HTML file `googleca3a458bfdbb1d53.html` in the
+   repository root (do not delete it: Google re-checks it). Other ways, if ever needed: «HTML tag» gives a
    `<meta name="google-site-verification" content="…">` line; send it and it goes into `index.html` (a release, as every change).
    Alternative with no release: DNS TXT record on the domain.
 2. Search Console → Sitemaps → submit `sitemap.xml`. Then «URL inspection» → «Request indexing» for `/`, `/ru/`, `/en/`.

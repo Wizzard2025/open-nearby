@@ -8,7 +8,7 @@ The site can now be found through Google and Bing.
 - `sitemap.xml` (every page with its language alternates) and `robots.txt`; the pages and the sitemap are built by `tools/seo.py` on every deploy, so counts follow the nightly data.
 - The home page gets a canonical address, `hreflang` links to the three languages, structured data (schema.org WebApplication) and a text fallback with city links for crawlers that do not run scripts.
 - `/?lang=ru|en|he` opens the app in that language (landing pages use it); an unknown value is ignored.
-- `googleca3a458bfdbb1d53.html`: the file Google Search Console asks for to confirm that the site belongs to its owner (it is served at the site root as is).
+- `googleca3a458bfdbb1d53.html`: the file Google Search Console asks for to confirm that the site belongs to its owner (it is served at the site root as is), and the same confirmation as a `google-site-verification` meta tag on the home page.
 - How to register the site with Google Search Console and Bing Webmaster Tools: `docs/seo.md`.
 
 ## 1.9.3 — 2026-12-19

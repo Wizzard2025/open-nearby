@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.9.2 — 2026-12-19
+
+The support button is now «Support the creators».
+
+- The PayBox button at the bottom of the list and its section in the «How to read the map» window are renamed: «Поддержать создателей» / «תמיכה ביוצרים» / «Support the creators». The link is unchanged.
+
 ## 1.9.1 — 2026-12-18
 
 The staff edit form keeps what is stored and what is typed; a button to support the project.

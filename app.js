@@ -62,8 +62,11 @@ const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch {} },
 };
+// A landing page opens the app in its own language: /?lang=ru
+const urlLang = () => { const l = new URLSearchParams(location.search).get('lang'); return ['he', 'ru', 'en'].includes(l) ? l : null; };
+const browserLang = () => /^(ru|en)/i.exec(navigator.language)?.[1].toLowerCase() || 'he';  // иврит по умолчанию
 const S = {
-  lang: store.get('lang') || (/^ru/i.test(navigator.language) ? 'ru' : /^en/i.test(navigator.language) ? 'en' : 'he'),  // иврит по умолчанию
+  lang: urlLang() || store.get('lang') || browserLang(),
   cat: 'all', me: null, selected: null, view: [], limits: { list: 60, unknown: 60, closed: 40 },
   notices: { loc: null, hebcal: [] }, loaded: false, error: false,
 };

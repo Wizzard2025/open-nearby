@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.10.0 — 2026-12-20
+
+The site can now be found through Google and Bing.
+
+- New crawlable pages: a landing page in Russian (`/ru/`) and English (`/en/`), and a page for each of 64 Israeli cities in all three languages (`/c/<city>/`, `/ru/c/<city>/`, `/en/c/<city>/`), e.g. «what is open in Kiryat Yam». Each states how many supermarkets, pharmacies, petrol stations, bakeries, cafés and restaurants the map holds in that city, lists examples, and opens the map at that city in the page's language. They do not claim what is open now: the map answers that.
+- `sitemap.xml` (every page with its language alternates) and `robots.txt`; the pages and the sitemap are built by `tools/seo.py` on every deploy, so counts follow the nightly data.
+- The home page gets a canonical address, `hreflang` links to the three languages, structured data (schema.org WebApplication) and a text fallback with city links for crawlers that do not run scripts.
+- `/?lang=ru|en|he` opens the app in that language (landing pages use it); an unknown value is ignored.
+- How to register the site with Google Search Console and Bing Webmaster Tools: `docs/seo.md`.
+
 ## 1.9.3 — 2026-12-19
 
 A nicer «How to read the map» window; one wording for the support button.

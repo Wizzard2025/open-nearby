@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.9.3 — 2026-12-19
+
+A nicer «How to read the map» window; one wording for the support button.
+
+- The window is redesigned: a coloured header with the map icon, one card per topic (colours, sources, how to help), a highlighted support card, and the «Got it» button fixed at the bottom. It opens with a short animation (not with reduced-motion), and scrolls inside on small screens.
+- The support button in this window now reads the same as the one under the list: «תמיכה ביוצרים» / «Поддержать создателей» / «Support the creators» (it was «לתרומה» / «Пожертвовать» / «Donate»).
+- The text above it says where the money goes: servers, expanding the services and buying paid services.
+
 ## 1.9.2 — 2026-12-19
 
 The support button is now «Support the creators».

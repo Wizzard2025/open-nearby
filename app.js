@@ -443,11 +443,18 @@ function initInstallHint() {
     }
   });
   if (!platform || a2hsInstalled() || store.get(A2HS_SEEN)) { return; }
-  // After the map has had a moment to appear, so the first thing people see is the app itself.
-  setTimeout(() => {
-    if (dlg.open || document.querySelector('dialog[open]')) { return; }
+  // Not before the first tap, key or scroll, so the first thing people see is the app itself; then at the first pause of
+  // 2.5 s with nothing open and nobody typing, so it does not cut into what they have just started.
+  const acts = ['pointerdown', 'pointerup', 'keydown', 'wheel'], opt = { capture: true, passive: true };
+  let timer = 0;
+  const show = () => {
+    const busy = ADD.on || document.querySelector('dialog[open], button[aria-expanded="true"], .maplibregl-popup') || document.activeElement?.matches('input, textarea');
+    if (busy) { return; }   // the next tap starts the wait again
+    acts.forEach((ev) => window.removeEventListener(ev, wait, opt));
     a2hsFill(dlg, platform); dlg.showModal(); track('a2hs', 'shown-' + platform);
-  }, 2500);
+  };
+  function wait() { clearTimeout(timer); timer = setTimeout(show, 2500); }
+  acts.forEach((ev) => window.addEventListener(ev, wait, opt));
 }
 function initAdForm() {
   const dlg = $('#adDlg'), f = $('#adForm'); if (!dlg || !f) return;

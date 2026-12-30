@@ -8,6 +8,7 @@ Faster start on phones; the page no longer jumps while it loads.
 - The page opens in the right language and direction, with the list already at its height. Before, it was drawn in Hebrew and closed, then turned around, and the map buttons and the list moved.
 - The first screen no longer waits for the font and the map's styles, and the map starts before the opening-hours and account code has loaded.
 - The map is redrawn about half as often while it loads: street names appear at once instead of fading in. They still fade when you move the map.
+- The «Add to the home screen» window no longer opens by itself while the page is loading. It comes after the first tap, key press or scroll, once there is a short pause, and not over an open search, menu or form.
 
 ## 1.9.3 — 2026-12-19
 

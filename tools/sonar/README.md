@@ -22,6 +22,14 @@ commit date, so an issue committed before the baseline was analysed would not co
 probe commit passed `new_violations` with blame and failed it without). Without blame an issue is new exactly when it
 was not in the previous version's analysis. The cost: duplication is gated on the whole code only.
 
+## On GitHub
+
+`.github/workflows/scan.yml` runs the same commands on every pull request into `main` (or by hand: Actions → Release
+scan → Run workflow). The machine is new each time, so the last scanned release is analysed first
+(`baseline` without a ref). The gate, profile and `reviews.json` are the same as for a local scan. The report is on
+the run's Summary page; the release record is at the end of the "Report" step: commit it as
+`docs/security/scan-<version>.md`.
+
 ## What a scan does
 
 1. `deps_check.py` finds third-party code and checks it against [OSV.dev](https://osv.dev) (GitHub, npm and PyPI

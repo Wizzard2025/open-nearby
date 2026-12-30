@@ -10,6 +10,9 @@ python3 tools/sonar/sonar.py up && python3 tools/sonar/sonar.py configure   # on
 python3 tools/sonar/sonar.py scan                                            # must end with "quality gate: OK"
 ```
 
+Without Docker, open a draft pull request: the "Release scan" workflow (`.github/workflows/scan.yml`) runs the same
+scan there. It must pass before the merge.
+
 If the gate fails, read `.sonar/reports/<version>/report.md` and fix the causes: upgrade vulnerable dependencies
 (and their SRI hashes), fix bugs and vulnerabilities in the code, and secure the code beyond what the gate checks.
 Do not weaken the gate or the profile to pass; false positives go into `tools/sonar/reviews.json` with a concrete

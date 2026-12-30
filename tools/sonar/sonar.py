@@ -3,8 +3,9 @@
 
   python3 tools/sonar/sonar.py up         start SonarQube + Postgres, set an admin password and a scan token
   python3 tools/sonar/sonar.py configure  create/refresh the strict quality profiles and quality gate (idempotent)
-  python3 tools/sonar/sonar.py baseline REF  analyse an earlier release (git tag/commit) as the "new code" baseline;
-                                          needed once on a fresh instance before the first release scan
+  python3 tools/sonar/sonar.py baseline [REF]  analyse an earlier release (git tag/commit) as the "new code" baseline;
+                                          needed once on a fresh instance before the first release scan.
+                                          Without REF: the last commit on the main line that has another version
   python3 tools/sonar/sonar.py scan       dependency/CVE check + SonarQube analysis of the current version;
                                           writes .sonar/reports/<version>/ and exits 1 if the gate fails
   python3 tools/sonar/sonar.py down       stop the containers (data is kept in Docker volumes)
@@ -126,11 +127,28 @@ def wait_up(timeout=600):
     raise SystemExit('SonarQube did not come up; see: docker compose -f tools/sonar/docker-compose.yml logs sonarqube')
 
 
+def version_in(html):
+    m = re.search(r'class="madeby".*?>v(\d+\.\d+\.\d+)<', html)
+    return m.group(1) if m else None
+
+
 def version():
-    m = re.search(r'class="madeby".*?>v(\d+\.\d+\.\d+)<', (ROOT / 'index.html').read_text(encoding='utf-8'))
-    if not m:
+    ver = version_in((ROOT / 'index.html').read_text(encoding='utf-8'))
+    if not ver:
         raise SystemExit('No version found in index.html (footer "madeby" link "vX.Y.Z").')
-    return m.group(1)
+    return ver
+
+
+def previous_release():
+    """The last commit with another version than the working tree. Only first parents are followed: on a pull request's
+    merge commit that is main, so commits inside the branch are never taken for a release."""
+    ver = version()
+    git = ['git', '-C', str(ROOT)]
+    for commit in subprocess.run(git + ['rev-list', '--first-parent', 'HEAD'], check=True, capture_output=True, text=True).stdout.split():
+        html = subprocess.run(git + ['show', f'{commit}:index.html'], capture_output=True, text=True, encoding='utf-8').stdout
+        if version_in(html) not in (None, ver):
+            return commit
+    raise SystemExit(f'No commit with a version other than {ver} in the history (is this a shallow clone?).')
 
 
 # ---------- commands ----------
@@ -362,8 +380,7 @@ def baseline(ref):
     archive = subprocess.run(['git', '-C', str(ROOT), 'archive', '--format=tar', ref], check=True, capture_output=True).stdout
     subprocess.run(['tar', '-x', '-C', str(src)], input=archive, check=True)
     try:
-        m = re.search(r'class="madeby".*?>v(\d+\.\d+\.\d+)<', (src / 'index.html').read_text(encoding='utf-8'))
-        ver = m.group(1) if m else f'baseline-{ref}'
+        ver = version_in((src / 'index.html').read_text(encoding='utf-8')) or f'baseline-{ref}'
         if ver == version():
             raise SystemExit(f'{ref} has the same version ({ver}) as the working tree; pick the previous release.')
         # Analyse it with today's settings and dependency checks, so the baseline is comparable.
@@ -408,8 +425,8 @@ def down():
 
 if __name__ == '__main__':
     cmds = {'up': up, 'configure': configure, 'scan': scan, 'down': down}
-    if len(sys.argv) == 3 and sys.argv[1] == 'baseline':
-        baseline(sys.argv[2])
+    if len(sys.argv) in (2, 3) and sys.argv[1] == 'baseline':
+        baseline(sys.argv[2] if len(sys.argv) == 3 else previous_release())
     elif len(sys.argv) == 2 and sys.argv[1] in cmds:
         cmds[sys.argv[1]]()
     else:

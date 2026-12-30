@@ -27,7 +27,7 @@
   --fuel: #3a6fd8;
   --shadow: 0 8px 28px rgb(10 20 30 / 0.16);
   --font: "Rubik", "Segoe UI", "Arial Hebrew", system-ui, sans-serif;
-  --sheet-peek: 210px;
+  --sheet-peek: min(55dvh, calc(100dvh - 128px)); /* the half-open list, as setSheet('half') in app.js: the first paint is already in place */
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -110,7 +110,7 @@ button, select, input { font: inherit; color: inherit; }
   height: calc(100% - 64px - env(safe-area-inset-top, 0px));
   display: flex; flex-direction: column;
   background: var(--surface); border-radius: 22px 22px 0 0; box-shadow: 0 -6px 30px rgb(10 20 30 / 0.18);
-  transform: translateY(var(--sheet-offset, 50%)); transition: transform 0.28s cubic-bezier(.2,.8,.2,1);
+  transform: translateY(var(--sheet-offset, max(0px, calc(100% - 55dvh)))); transition: transform 0.28s cubic-bezier(.2,.8,.2,1);
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 .sheet.dragging { transition: none; }
@@ -150,6 +150,7 @@ button, select, input { font: inherit; color: inherit; }
   border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
   min-height: 44px; padding: 6px 12px 6px 8px; cursor: pointer; font-weight: 500; font-size: 0.88rem;
 }
+#cats { min-height: 54px; }   /* one row of chips: kept free until they are drawn */
 .chip .n { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--muted); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
 .chip[aria-pressed="true"] .n { color: inherit; opacity: 0.75; }
@@ -252,6 +253,8 @@ button, select, input { font: inherit; color: inherit; }
 .madeby b { color: var(--glow); font-weight: 700; }
 .donate { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--brand); color: var(--ink); background: var(--surface); font-weight: 700; font-size: 0.9rem; letter-spacing: 0; text-decoration: none; }
 .donate:hover, .donate:focus-visible { background: var(--brand); color: var(--brand-ink); }
+/* Until the first list is in, what follows it stays out: it would be on screen for a moment and then jump far down. */
+.scroller:has(.skeleton) > :not(#list) { display: none; }
 .skeleton { height: 64px; margin: 8px 0; border-radius: 12px; background: linear-gradient(90deg, var(--line), var(--surface-2), var(--line)); background-size: 200% 100%; animation: sh 1.2s infinite linear; }
 @keyframes sh { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton, .fab[aria-busy="true"] svg { animation: none; } .sheet { transition: none; } }
@@ -414,12 +417,13 @@ button, select, input { font: inherit; color: inherit; }
 .src-user::before { content: '👤 '; }
 
 /* ---------- MapLibre map ---------- */
-.maplibregl-map { font: inherit; }
-.maplibregl-ctrl-top-right { top: calc(124px + env(safe-area-inset-top, 0px)); }
-.maplibregl-ctrl-attrib { font-size: 10px; }
-.maplibregl-popup-content { font: inherit; border-radius: 14px; padding: 12px 14px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
-.maplibregl-popup-tip { border-top-color: var(--surface) !important; border-bottom-color: var(--surface) !important; }
-.maplibregl-popup-close-button { font-size: 18px; padding: 2px 8px; color: var(--muted); }
+/* "body" makes these win over maplibre-gl.css, which index.html loads after this file. */
+body .maplibregl-map { font: inherit; }
+body .maplibregl-ctrl-top-right { top: calc(124px + env(safe-area-inset-top, 0px)); }
+body .maplibregl-ctrl-attrib { font-size: 10px; }
+body .maplibregl-popup-content { font: inherit; border-radius: 14px; padding: 12px 14px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
+body .maplibregl-popup-tip { border-top-color: var(--surface) !important; border-bottom-color: var(--surface) !important; }
+body .maplibregl-popup-close-button { font-size: 18px; padding: 2px 8px; color: var(--muted); }
 .mk { display: grid; place-items: center; }
 html.night-map #map { background: #0e1726; }
 /* brand badge inside a pin, upright */
@@ -490,6 +494,8 @@ html.night-map #map { background: #0e1726; }
   padding: 8px 34px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); font-size: 0.82rem; font-weight: 500; text-align: center; }
 .adbanner .adtag { inset-inline-end: auto; inset-inline-start: 8px; top: 50%; transform: translateY(-50%); }
 .adbanner .adtext { min-width: 0; }
+.adbanner:empty { visibility: hidden; }   /* keeps its place until it is filled */
+[data-ad-closed] .adbanner:empty { display: none; }
 .adbanner a { display: inline-block; padding: 10px 0; color: var(--brand); font-weight: 700; }   /* the ad link is the banner's main target */
 .adx { position: absolute; inset-inline-end: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
 
@@ -510,7 +516,7 @@ html.night-map #map { background: #0e1726; }
 @media (min-width: 860px) {
   .answer, .cards { display: none; }
   .glance { justify-content: flex-end; top: calc(74px + env(safe-area-inset-top, 0px)); }
-  .maplibregl-ctrl-top-right { top: calc(126px + env(safe-area-inset-top, 0px)); }
+  body .maplibregl-ctrl-top-right { top: calc(126px + env(safe-area-inset-top, 0px)); }
 }
 
 /* is the place really there: sources */

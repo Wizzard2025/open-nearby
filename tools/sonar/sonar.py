@@ -248,7 +248,8 @@ def run_scanner(ver, src=ROOT, extra=()):
     cmd = ['docker', 'run', '--rm', '--network', NETWORK,
            '-e', 'SONAR_HOST_URL=http://sonarqube:9000', '-e', 'SONAR_TOKEN',
            '-v', f'{src}:/usr/src', '-w', '/usr/src',
-           '--user', f'{os.getuid()}:{os.getgid()}', '-e', 'HOME=/tmp',
+           # The image's own cache directory is writable only for its user 1000 (and root); ours may be another one.
+           '--user', f'{os.getuid()}:{os.getgid()}', '-e', 'HOME=/tmp', '-e', 'SONAR_USER_HOME=/tmp/.sonar',
            SCANNER, f'-Dsonar.projectVersion={ver}', '-Dsonar.qualitygate.wait=true', '-Dsonar.qualitygate.timeout=600',
            '-Dsonar.externalIssuesReportPaths=.sonar/external-issues.json', '-Dsonar.working.directory=.sonar/scannerwork',
            # No SCM: SonarQube would otherwise backdate a new issue to its line's commit date, so an issue committed

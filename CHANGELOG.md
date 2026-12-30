@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.4 — 2026-12-30
+
+Faster start on phones; the page no longer jumps while it loads.
+
+- The number of open places and the list come before the street map's own data. On a slow connection both used to load at once, and the list waited for the map; now the streets appear a moment later and the list seconds earlier. If the places take longer than 5 seconds, the map stops waiting.
+- The page opens in the right language and direction, with the list already at its height. Before, it was drawn in Hebrew and closed, then turned around, and the map buttons and the list moved.
+- The first screen no longer waits for the font and the map's styles, and the map starts before the opening-hours and account code has loaded.
+- The map is redrawn about half as often while it loads: street names appear at once instead of fading in. They still fade when you move the map.
+
 ## 1.9.3 — 2026-12-19
 
 A nicer «How to read the map» window; one wording for the support button.

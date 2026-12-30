@@ -44,16 +44,18 @@ const kindOf = (it) => DOT_KIND[it.tags.amenity] || DOT_KIND[it.tags.shop] || it
 const dotIcon = (it) => 'i-' + kindOf(it);
 // Register white icons in the map style (drawn from the same SVG paths) for the symbol layer on top of the dots.
 function addDotIcons(gm) {
+  // They are added together once all are decoded: every addImage() asks the map for another repaint.
   const all = { ...ICONS, ...DOT_ICONS };
-  return Promise.all(Object.entries(all).map(([k, body]) => new Promise((res) => {
-    const add = (pre, col) => new Promise((ok) => {
-      const img = new Image(48, 48);
-      img.onload = () => { try { if (!gm.hasImage(pre + k)) gm.addImage(pre + k, img, { pixelRatio: 2 }); } catch {} ok(); };
-      img.onerror = () => ok();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" color="${col}">${body}</svg>`);
-    });
-    add('i-', '#fff').then(res, res); // add() never rejects; resolve either way
-  })));
+  return Promise.all(Object.entries(all).map(([k, body]) => new Promise((ok) => {
+    const img = new Image(48, 48);
+    img.onload = () => ok(['i-' + k, img]);
+    img.onerror = () => ok(null);
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" color="#fff">${body}</svg>`);
+  }))).then((icons) => {
+    for (const [id, img] of icons.filter(Boolean)) {
+      try { if (!gm.hasImage(id)) { gm.addImage(id, img, { pixelRatio: 2 }); } } catch (e) { console.error('map icon', id, e); }
+    }
+  });
 }
 const svg = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || DOT_ICONS[k]}</svg>`;
 
@@ -85,8 +87,15 @@ const setAriaLabel = (el, text) => el.setAttribute('aria-label', text);
 function background(promise) { Promise.resolve(promise).catch((e) => console.error('[background]', e)); }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const locale = () => ({ ru: 'ru-RU', he: 'he-IL', en: 'en-GB' }[S.lang]);
-const fmtTime = (d) => new Intl.DateTimeFormat(locale(), { hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
-const fmtDay = (d) => new Intl.DateTimeFormat(locale(), { weekday: 'short' }).format(d);
+// Building an Intl formatter costs far more than using it, and one list needs hundreds: keep one per language and kind.
+const DATE_FMT = new Map();
+function dateFmt(kind, options) {
+  const key = kind + locale();
+  if (!DATE_FMT.has(key)) { DATE_FMT.set(key, new Intl.DateTimeFormat(locale(), options)); }
+  return DATE_FMT.get(key);
+}
+const fmtTime = (d) => dateFmt('time', { hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+const fmtDay = (d) => dateFmt('day', { weekday: 'short' }).format(d);
 const startOfDay = (d) => { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; };
 function plural(n) {
   const u = I18N[S.lang].units;
@@ -115,6 +124,7 @@ function stripPH(v) {
 }
 const ohCache = new Map();
 function parseHours(v, lat, lon) {
+  if (!window.opening_hours) { return null; }   // still loading (index.html loads it after app.js): nothing to remember yet
   const key = v + '|' + lat.toFixed(1) + lon.toFixed(1);
   if (ohCache.has(key)) return ohCache.get(key);
   // opening_hours.js reads the coordinates only as strings: numbers leave sunset at a fixed 18:00.
@@ -485,7 +495,6 @@ const cssVar = (n) => { if (!CSSV.has(n)) CSSV.set(n, getComputedStyle(document.
 const STATUS_VAR = { open: '--open', open24: '--open', soon: '--soon', closed: '--closed', unknown: '--unknown', ciopen: '--open' };
 // Base map: OpenFreeMap vector style without shop/parking icons (free, no key, commercial use allowed), drawn by MapLibre,
 // so the map can tilt into 3D like Google Maps (two-finger drag, or the 3D button).
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 // Hebrew and Arabic map labels: without this plugin MapLibre lays glyphs out left to right, so «קריית ים» reads «מי תיירק».
 const RTL_PLUGIN = 'vendor/mapbox-gl-rtl-text.js';
 function initRtlText() {
@@ -493,6 +502,24 @@ function initRtlText() {
     maplibregl.setRTLTextPlugin(new URL(RTL_PLUGIN, document.baseURI).href, false)
       .catch((e) => console.error('RTL text plugin failed', e));
   } catch (e) { console.error('RTL text plugin failed', e); }
+}
+// The map starts with an empty style, so it can be moved and shows the pins even if the base map is slow or down.
+// index.html asks for the real style first thing, so normally it is here already and replaces the empty one before the
+// map's first frame. That matters: until the map is first idle MapLibre shows labels at once, afterwards it fades them
+// in, and an empty map is idle immediately, so every label of the first load would cost several extra repaints.
+// The street tiles (about 1 MB, twice the size of everything the list needs) then wait for the places: side by side on
+// a slow connection they hold the answer back for seconds. They wait 5 s at most.
+const AFTER_PLACES = 'after-places';
+async function loadBaseStyle(gm, places) {
+  maplibregl.addProtocol(AFTER_PLACES, async (req, ctl) => {
+    await Promise.race([places, new Promise((ok) => { setTimeout(ok, 5000); })]);
+    const r = await fetch(req.url.slice(AFTER_PLACES.length + 3), { signal: ctl.signal });
+    if (!r.ok) { throw new Error('map tiles: HTTP ' + r.status); }
+    return { data: await r.json() };
+  });
+  const style = await window.baseStyle;
+  const sources = Object.fromEntries(Object.entries(style.sources).map(([id, x]) => [id, x.url ? { ...x, url: AFTER_PLACES + '://' + x.url } : x]));
+  gm.setStyle({ ...style, sources, layers: style.layers.filter((l) => l['source-layer'] !== 'poi') }, { diff: false });
 }
 function initMap(center, zoom) {
   initRtlText();
@@ -517,7 +544,6 @@ function initMap(center, zoom) {
     if (!wide() && !document.body.classList.contains('mappop')) { bottom = peek > 0 ? peek : Math.max(0, innerHeight - sh.getBoundingClientRect().top); }
     return { top, bottom };
   };
-  map.gm.setStyle(STYLE_URL, { transformStyle: (_, next) => ({ ...next, layers: next.layers.filter((l) => l['source-layer'] !== 'poi') }) });
   map.styled = new Promise((res) => map.gm.on('style.load', () => { if (map.gm.getStyle().layers.length > 5) res(); }));
   map.styled.then(() => {
     addAppLayers();
@@ -811,7 +837,7 @@ function sourcesOf(it) {
   for (const x of list) if (!seen.has(x.code) || x.date > seen.get(x.code).date) seen.set(x.code, x);
   return [...seen.values()];
 }
-const fmtDate = (d) => { try { return new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d)); } catch { return d; } };
+const fmtDate = (d) => { try { return dateFmt('date', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(d)); } catch { return d; } };
 function sourcesLine(it) {
   const srcs = sourcesOf(it), names = I18N[S.lang].srcNames;
   const txt = srcs.map((x) => names[x.code] + (x.date ? ' ' + t('srcAsOf', { d: fmtDate(x.date) }) : '')).join(' · ');
@@ -1742,6 +1768,7 @@ function nightPaint(l) {
 function setGLNight(on) {
   const gm = map?.gm;
   if (!glReady()) return;
+  if (!on && !GLN.saved) { return; }   // the map has not been dark yet, so its day colours are in place
   if (!GLN.saved) GLN.saved = new Map();
   for (const l of gm.getStyle().layers) {
     const np = nightPaint(l); if (!np) continue;
@@ -2549,7 +2576,6 @@ async function init() {
   const start = m ? [+m[1], +m[2], +(m[3] || 16)] : last || [32.0853, 34.7818, 15];
   initMap([start[0], start[1]], start[2]);
   initSheet();
-  $('#list').innerHTML = '<li class="skeleton"></li><li class="skeleton"></li><li class="skeleton"></li>';
 
   $('#locate').addEventListener('click', () => { track('click-locate', 'near me'); locate(false); });
   $('#routeClose').addEventListener('click', clearRoute);
@@ -2574,7 +2600,6 @@ async function init() {
   initShade();
   initLayers();
   initTheme();
-  initAccount();
   initSearch();
   // While a parking popup is open the layer is not redrawn (that would close the popup, and fitting the popup
   // into view itself moves the map); the area it missed is redrawn once the popup closes.
@@ -2679,9 +2704,21 @@ async function init() {
   });
   setInterval(refresh, 60000);
 
-  try { await loadAll(); S.loaded = true; } catch { S.loaded = true; S.error = true; }
-  refresh();
+  // These need no shop data, so their notices are in place before the list is and do not push it down later.
   const c = map.getCenter(); background(loadHebcal(c.lat, c.lng));
   if (!m) { background(autoLocate(!!last)); }
+
+  const places = loadAll().catch(() => { S.error = true; });
+  background(loadBaseStyle(map.gm, places));
+  // opening_hours.js, Supabase and community.js come after this script (index.html). The first refresh() waits for them:
+  // it needs the hours, and it rewrites the address hash, where Supabase looks for the token of an email link.
+  await domReady();
+  initAccount();
+  await places;
+  S.loaded = true;
+  refresh();
 }
+const domReady = () => new Promise((ok) => {
+  if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', () => ok(), { once: true }); } else { ok(); }
+});
 background(init());

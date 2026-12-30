@@ -422,7 +422,7 @@ body .maplibregl-map { font: inherit; }
 body .maplibregl-ctrl-top-right { top: calc(124px + env(safe-area-inset-top, 0px)); }
 body .maplibregl-ctrl-attrib { font-size: 10px; }
 body .maplibregl-popup-content { font: inherit; border-radius: 14px; padding: 12px 14px; background: var(--surface); color: var(--ink); box-shadow: var(--shadow); }
-body .maplibregl-popup-tip { border-top-color: var(--surface) !important; border-bottom-color: var(--surface) !important; }
+body .maplibregl-popup .maplibregl-popup-tip { border-top-color: var(--surface); border-bottom-color: var(--surface); }
 body .maplibregl-popup-close-button { font-size: 18px; padding: 2px 8px; color: var(--muted); }
 .mk { display: grid; place-items: center; }
 html.night-map #map { background: #0e1726; }

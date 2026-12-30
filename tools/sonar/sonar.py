@@ -5,7 +5,7 @@
   python3 tools/sonar/sonar.py configure  create/refresh the strict quality profiles and quality gate (idempotent)
   python3 tools/sonar/sonar.py baseline [REF]  analyse an earlier release (git tag/commit) as the "new code" baseline;
                                           needed once on a fresh instance before the first release scan.
-                                          Without REF: the last commit on the main line that has another version
+                                          Without REF: the last scanned release before this version
   python3 tools/sonar/sonar.py scan       dependency/CVE check + SonarQube analysis of the current version;
                                           writes .sonar/reports/<version>/ and exits 1 if the gate fails
   python3 tools/sonar/sonar.py down       stop the containers (data is kept in Docker volumes)
@@ -140,15 +140,17 @@ def version():
 
 
 def previous_release():
-    """The last commit with another version than the working tree. Only first parents are followed: on a pull request's
+    """The last commit of another version that has a scan record (docs/security); a release that went out unscanned must
+    not become the baseline, or its issues would pass for old ones. Only first parents are followed: on a pull request's
     merge commit that is main, so commits inside the branch are never taken for a release."""
     ver = version()
     git = ['git', '-C', str(ROOT)]
     for commit in subprocess.run(git + ['rev-list', '--first-parent', 'HEAD'], check=True, capture_output=True, text=True).stdout.split():
         html = subprocess.run(git + ['show', f'{commit}:index.html'], capture_output=True, text=True, encoding='utf-8').stdout
-        if version_in(html) not in (None, ver):
+        found = version_in(html)
+        if found not in (None, ver) and (ROOT / 'docs' / 'security' / f'scan-{found}.md').exists():
             return commit
-    raise SystemExit(f'No commit with a version other than {ver} in the history (is this a shallow clone?).')
+    raise SystemExit(f'No scanned release other than {ver} in the history (is this a shallow clone?).')
 
 
 # ---------- commands ----------

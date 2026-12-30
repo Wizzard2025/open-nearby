@@ -25,9 +25,10 @@ was not in the previous version's analysis. The cost: duplication is gated on th
 ## On GitHub
 
 `.github/workflows/scan.yml` runs the same commands on every pull request into `main` (or by hand: Actions → Release
-scan → Run workflow). The machine is new each time, so the previous release is analysed first (`baseline` without a
-ref). The gate, profile and `reviews.json` are the same as for a local scan. The report is on the run's Summary page;
-the release record is at the end of the "Report" step: commit it as `docs/security/scan-<version>.md`.
+scan → Run workflow). The machine is new each time, so the last scanned release is analysed first
+(`baseline` without a ref). The gate, profile and `reviews.json` are the same as for a local scan. The report is on
+the run's Summary page; the release record is at the end of the "Report" step: commit it as
+`docs/security/scan-<version>.md`.
 
 ## What a scan does
 
